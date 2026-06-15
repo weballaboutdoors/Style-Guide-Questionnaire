@@ -137,6 +137,7 @@ export default function BriefPage() {
 
   const { completion, complete, isLoading, error } = useCompletion({
     api: "/api/brief",
+    streamProtocol: "text",
   });
 
   const isStreaming = isLoading;
