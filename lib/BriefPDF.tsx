@@ -5,17 +5,11 @@ import {
   Text,
   View,
   StyleSheet,
-  Font,
 } from "@react-pdf/renderer";
 
-Font.register({
-  family: "Inter",
-  fonts: [
-    { src: "https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuLyfAZ9hiJ-Ek-_EeA.woff", fontWeight: 400 },
-    { src: "https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuGKYAZ9hiJ-Ek-_EeA.woff", fontWeight: 600 },
-    { src: "https://fonts.gstatic.com/s/inter/v13/UcCO3FwrK3iLTeHuS_fvQtMwCp50KnMw2boKoduKmMEVuFuYAZ9hiJ-Ek-_EeA.woff", fontWeight: 700 },
-  ],
-});
+// Use built-in PDF fonts — no external network requests, always works.
+const FONT = "Helvetica";
+const FONT_BOLD = "Helvetica-Bold";
 
 const INDIGO = "#4f46e5";
 const SLATE_900 = "#0f172a";
@@ -26,12 +20,12 @@ const SLATE_50 = "#f8fafc";
 const WHITE = "#ffffff";
 
 const styles = StyleSheet.create({
-  page: { fontFamily: "Inter", backgroundColor: WHITE, paddingTop: 48, paddingBottom: 48, paddingHorizontal: 48 },
-  coverPage: { fontFamily: "Inter", backgroundColor: INDIGO, padding: 64, justifyContent: "space-between" },
+  page: { fontFamily: FONT, backgroundColor: WHITE, paddingTop: 48, paddingBottom: 48, paddingHorizontal: 48 },
+  coverPage: { fontFamily: FONT, backgroundColor: INDIGO, padding: 64, justifyContent: "space-between" },
 
   // Cover
   coverBadge: { fontSize: 9, color: WHITE, opacity: 0.7, textTransform: "uppercase", letterSpacing: 2, marginBottom: 24 },
-  coverTitle: { fontSize: 32, fontWeight: 700, color: WHITE, lineHeight: 1.2, marginBottom: 16 },
+  coverTitle: { fontFamily: FONT_BOLD, fontSize: 32, color: WHITE, lineHeight: 1.2, marginBottom: 16 },
   coverSubtitle: { fontSize: 13, color: WHITE, opacity: 0.8, lineHeight: 1.6, maxWidth: 400 },
   coverMeta: { marginTop: "auto", borderTopWidth: 1, borderTopColor: WHITE, borderTopStyle: "solid", paddingTop: 24, opacity: 0.7 },
   coverMetaText: { fontSize: 10, color: WHITE },
@@ -40,8 +34,8 @@ const styles = StyleSheet.create({
   sectionCard: { backgroundColor: SLATE_50, borderRadius: 8, padding: 20, marginBottom: 16, borderLeftWidth: 3, borderLeftColor: INDIGO, borderLeftStyle: "solid" },
   sectionHeader: { flexDirection: "row", alignItems: "center", marginBottom: 12 },
   sectionNumber: { width: 22, height: 22, borderRadius: 11, backgroundColor: INDIGO, justifyContent: "center", alignItems: "center", marginRight: 10 },
-  sectionNumberText: { fontSize: 9, fontWeight: 700, color: WHITE },
-  sectionTitle: { fontSize: 10, fontWeight: 700, color: INDIGO, textTransform: "uppercase", letterSpacing: 1.5, flex: 1 },
+  sectionNumberText: { fontFamily: FONT_BOLD, fontSize: 9, color: WHITE },
+  sectionTitle: { fontFamily: FONT_BOLD, fontSize: 10, color: INDIGO, textTransform: "uppercase", letterSpacing: 1.5, flex: 1 },
 
   // Body text
   paragraph: { fontSize: 10, color: SLATE_700, lineHeight: 1.7, marginBottom: 6 },
@@ -49,7 +43,7 @@ const styles = StyleSheet.create({
   bulletDot: { width: 12, fontSize: 10, color: INDIGO, marginTop: 1 },
   bulletText: { flex: 1, fontSize: 10, color: SLATE_700, lineHeight: 1.7 },
   numberedRow: { flexDirection: "row", marginBottom: 5 },
-  numberedNum: { width: 18, fontSize: 10, fontWeight: 700, color: INDIGO },
+  numberedNum: { fontFamily: FONT_BOLD, width: 18, fontSize: 10, color: INDIGO },
   numberedText: { flex: 1, fontSize: 10, color: SLATE_700, lineHeight: 1.7 },
 
   // Color swatch row
@@ -59,7 +53,7 @@ const styles = StyleSheet.create({
 
   // Page header / footer
   pageHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 0.5, borderBottomColor: SLATE_200, borderBottomStyle: "solid", paddingBottom: 10, marginBottom: 24 },
-  pageHeaderTitle: { fontSize: 9, color: SLATE_500, fontWeight: 600, textTransform: "uppercase", letterSpacing: 1 },
+  pageHeaderTitle: { fontFamily: FONT_BOLD, fontSize: 9, color: SLATE_500, textTransform: "uppercase", letterSpacing: 1 },
   pageFooter: { position: "absolute", bottom: 24, left: 48, right: 48, flexDirection: "row", justifyContent: "space-between", borderTopWidth: 0.5, borderTopColor: SLATE_200, borderTopStyle: "solid", paddingTop: 8 },
   pageFooterText: { fontSize: 8, color: SLATE_500 },
 });
