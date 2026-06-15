@@ -5,19 +5,6 @@ import { useCompletion } from "@ai-sdk/react";
 import Link from "next/link";
 import { Answers } from "@/lib/types";
 
-const SECTIONS = [
-  "EXECUTIVE SUMMARY",
-  "BRAND PERSONALITY PROFILE",
-  "COLOR PALETTE",
-  "TYPOGRAPHY SYSTEM",
-  "IMAGERY & PHOTOGRAPHY DIRECTION",
-  "DESIGN PRINCIPLES",
-  "UI COMPONENT DIRECTION",
-  "HOMEPAGE STRATEGY",
-  "COMPETITIVE POSITIONING NOTE",
-  "WHAT TO AVOID",
-] as const;
-
 /** Parse the streamed text into named sections using === delimiters */
 function parseSections(text: string): { title: string; body: string }[] {
   const parts = text.split(/^===\s*/m).filter(Boolean);
@@ -156,9 +143,35 @@ export default function BriefPage() {
   const isDone = !isLoading && completion.length > 0;
 
   const sections = parseSections(completion);
+  const [pdfLoading, setPdfLoading] = useState(false);
+  const [pdfError, setPdfError] = useState("");
 
   function generate() {
     complete("", { body: { answers: flatAnswers } });
+  }
+
+  async function downloadPDF() {
+    setPdfLoading(true);
+    setPdfError("");
+    try {
+      const res = await fetch("/api/pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ completion, respondentName, company: flatAnswers.company }),
+      });
+      if (!res.ok) throw new Error("PDF generation failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `style-guide-brief.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setPdfError(String(e));
+    } finally {
+      setPdfLoading(false);
+    }
   }
 
   return (
@@ -245,23 +258,28 @@ export default function BriefPage() {
             </div>
           )}
 
-          {/* Done actions */}
           {isDone && sections.length > 0 && (
             <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-6">
-              <button
-                onClick={generate}
-                className="btn-ghost"
-              >
+              <button onClick={generate} className="btn-ghost">
                 Regenerate
               </button>
               <button
-                onClick={() => window.print()}
-                className="btn-ghost"
+                onClick={downloadPDF}
+                disabled={pdfLoading}
+                className="btn-primary disabled:opacity-50"
               >
-                Print / Save PDF
+                {pdfLoading ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    Building PDF...
+                  </span>
+                ) : (
+                  "Download PDF"
+                )}
               </button>
+              {pdfError && <p className="text-sm text-rose-600">{pdfError}</p>}
               <Link href="/" className="ml-auto text-sm text-slate-400 hover:text-slate-600">
-                ← Back to start
+                Back to start
               </Link>
             </div>
           )}
