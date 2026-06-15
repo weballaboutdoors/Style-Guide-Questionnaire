@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { streamText } from "ai";
+import { anthropic } from "@ai-sdk/anthropic";
 import { buildBriefPrompt } from "@/lib/briefPrompt";
 
 export const runtime = "nodejs";
@@ -14,7 +15,7 @@ export async function POST(req: NextRequest) {
   const { system, prompt } = buildBriefPrompt(answers);
 
   const result = streamText({
-    model: "openai/gpt-4.1",
+    model: anthropic("claude-sonnet-4-5"),
     system,
     prompt,
     temperature: 0.7,

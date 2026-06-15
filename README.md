@@ -49,7 +49,7 @@ Set in `.env.local` (and in Vercel project settings for production):
 |----------|---------|
 | `SHEETS_WEBHOOK_URL` | Google Apps Script Web App `/exec` URL (the sheet endpoint) |
 | `SHEETS_SHARED_SECRET` | Optional shared secret; must match `SHARED_SECRET` in the Apps Script |
-| `AI_GATEWAY_API_KEY` | Vercel AI Gateway key for Part 3 style guide generation — get it at vercel.com/account/ai-gateway |
+| `ANTHROPIC_API_KEY` | Anthropic API key for Part 3 style guide generation — get it at console.anthropic.com/settings/keys |
 
 ## How collection works
 
