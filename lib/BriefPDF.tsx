@@ -158,12 +158,9 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     marginTop: 6,
   },
-  bulletRow: { flexDirection: "row", marginBottom: 4 },
-  bulletDot: { width: 14, fontSize: 10, color: INDIGO },
-  bulletText: { flex: 1, fontSize: 10, color: SLATE_700, lineHeight: 1.6 },
-  numberedRow: { flexDirection: "row", marginBottom: 4 },
-  numberedNum: { fontFamily: FONT_BOLD, width: 20, fontSize: 10, color: INDIGO },
-  numberedText: { flex: 1, fontSize: 10, color: SLATE_700, lineHeight: 1.6 },
+  // Plain indented Text — no flex row, avoids react-pdf text height mis-calc
+  bulletText: { fontSize: 10, color: SLATE_700, lineHeight: 1.6, marginBottom: 4, paddingLeft: 10 },
+  numberedText: { fontSize: 10, color: SLATE_700, lineHeight: 1.6, marginBottom: 4, paddingLeft: 10 },
 
   // ── Color swatches ────────────────────────────────────────────────────────
   swatchRow: {
@@ -214,45 +211,45 @@ function normalizeBody(body: string): string {
 
 function RenderBody({ body }: { body: string }) {
   const lines = normalizeBody(body).split("\n").filter(Boolean);
-  // Use a View wrapper — react-pdf layout engine handles View children more
-  // reliably than React fragments when computing page breaks.
   return (
     <View>
       {lines.map((line, i) => {
         const clean = line.replace(/\*\*/g, "").trim();
 
+        // ── Bullet ──────────────────────────────────────────────────────────
+        // Use a plain indented Text — no flex row layout.
+        // Flex rows with Text children cause react-pdf to mis-size text,
+        // which produces visual overlap between adjacent items.
         if (/^[-•*]\s/.test(clean)) {
           const content = clean.replace(/^[-•*]\s/, "");
           const hexes = extractHexCodes(content);
           const display = content.replace(/#[0-9A-Fa-f]{3,6}/g, "").replace(/\(\s*\)/g, "").trim();
           return (
-            <View key={i} style={styles.bulletRow}>
-              <Text style={styles.bulletDot}>•</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.bulletText}>{display}</Text>
-                {hexes.map((hex, hi) => (
-                  <View key={hi} style={styles.swatchRow}>
-                    <View style={[styles.swatch, { backgroundColor: hex }]} />
-                    <Text style={styles.swatchLabel}>{hex}</Text>
-                  </View>
-                ))}
-              </View>
+            <View key={i}>
+              <Text style={styles.bulletText}>{"• " + display}</Text>
+              {hexes.map((hex, hi) => (
+                <View key={hi} style={styles.swatchRow}>
+                  <View style={[styles.swatch, { backgroundColor: hex }]} />
+                  <Text style={styles.swatchLabel}>{hex}</Text>
+                </View>
+              ))}
             </View>
           );
         }
 
+        // ── Numbered list ────────────────────────────────────────────────────
         if (/^\d+\.\s/.test(clean)) {
           const match = clean.match(/^(\d+)\.\s(.*)/);
           if (match) {
             return (
-              <View key={i} style={styles.numberedRow}>
-                <Text style={styles.numberedNum}>{match[1]}.</Text>
-                <Text style={styles.numberedText}>{match[2]}</Text>
-              </View>
+              <Text key={i} style={styles.numberedText}>
+                {match[1] + ". " + match[2]}
+              </Text>
             );
           }
         }
 
+        // ── Sub-heading ──────────────────────────────────────────────────────
         if (/^#{1,3}\s/.test(clean)) {
           return (
             <Text key={i} style={styles.subheading}>
@@ -261,6 +258,7 @@ function RenderBody({ body }: { body: string }) {
           );
         }
 
+        // ── Plain paragraph + optional color swatches ────────────────────────
         const hexes = extractHexCodes(clean);
         const display = clean.replace(/#[0-9A-Fa-f]{3,6}/g, "").replace(/\(\s*\)/g, "").trim();
         return (
