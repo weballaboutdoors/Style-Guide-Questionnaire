@@ -18,32 +18,47 @@ const SLATE_200 = "#e2e8f0";
 const SLATE_50 = "#f8fafc";
 const WHITE = "#ffffff";
 
-// A4 = 595pt wide. Horizontal padding 40 each side = 515pt content width.
-// paddingBottom: 52 leaves room for the page-number Text at absolute bottom: 24.
+/**
+ * Layout strategy
+ * ───────────────
+ * • <Page> has NO vertical padding so that `position:"absolute"` coords
+ *   are always relative to the physical page edges (react-pdf/yoga behaviour).
+ * • A `contentWrap` View carries the real padding (marginTop / marginBottom).
+ *   marginTop/Bottom only apply to the first/last slice of a multi-page View,
+ *   so we also set Page paddingTop/paddingBottom equal to those margins so
+ *   every page's content area starts and ends in the right place.
+ * • Header  – absolute, fixed, top:18   (above paddingTop:56 content zone)
+ * • Footer  – absolute, fixed, bottom:18 (below paddingBottom:48 content zone)
+ */
+const PAGE_PAD_H = 44;
+const PAGE_PAD_TOP = 56;   // must be > header height (~34pt)
+const PAGE_PAD_BOT = 48;   // must be > footer height (~24pt)
+
 const styles = StyleSheet.create({
-  // ── Content pages ──────────────────────────────────────────────────────────
+  // ── Page ──────────────────────────────────────────────────────────────────
   page: {
     fontFamily: FONT,
     backgroundColor: WHITE,
-    paddingHorizontal: 40,
-    paddingTop: 0,      // header View handles top space in normal flow
-    paddingBottom: 52,  // keeps content above the absolute page-number line
+    paddingTop: PAGE_PAD_TOP,
+    paddingBottom: PAGE_PAD_BOT,
+    paddingHorizontal: PAGE_PAD_H,
   },
 
-  // Fixed header — in normal flow so it doesn't collide with content.
-  // `fixed` means it repeats on every page as the first child.
+  // ── Fixed header – absolute, positioned from physical page top ────────────
   pageHeader: {
+    position: "absolute",
+    top: 16,
+    left: PAGE_PAD_H,
+    right: PAGE_PAD_H,
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    paddingTop: 18,
-    paddingBottom: 10,
-    marginBottom: 16,
     borderBottomWidth: 0.5,
     borderBottomColor: SLATE_200,
     borderBottomStyle: "solid",
+    paddingBottom: 7,
   },
-  pageHeaderTitle: {
+  pageHeaderText: {
     fontFamily: FONT_BOLD,
     fontSize: 8,
     color: SLATE_500,
@@ -51,14 +66,12 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
 
-  // Absolute page number — anchored to physical page bottom, outside flow.
-  // With paddingBottom: 52 the content ends 52pt from physical bottom,
-  // so bottom: 24 (inside padding zone) never overlaps content.
-  pageNum: {
+  // ── Fixed footer – absolute, positioned from physical page bottom ─────────
+  pageFooter: {
     position: "absolute",
-    bottom: 18,
-    left: 40,
-    right: 40,
+    bottom: 14,
+    left: PAGE_PAD_H,
+    right: PAGE_PAD_H,
     flexDirection: "row",
     justifyContent: "space-between",
     borderTopWidth: 0.5,
@@ -66,9 +79,9 @@ const styles = StyleSheet.create({
     borderTopStyle: "solid",
     paddingTop: 6,
   },
-  pageNumText: { fontSize: 8, color: SLATE_500 },
+  pageFooterText: { fontSize: 8, color: SLATE_500 },
 
-  // ── Cover page ─────────────────────────────────────────────────────────────
+  // ── Cover ─────────────────────────────────────────────────────────────────
   coverPage: {
     fontFamily: FONT,
     backgroundColor: INDIGO,
@@ -91,12 +104,7 @@ const styles = StyleSheet.create({
     lineHeight: 1.25,
     marginBottom: 14,
   },
-  coverSubtitle: {
-    fontSize: 12,
-    color: WHITE,
-    opacity: 0.8,
-    lineHeight: 1.55,
-  },
+  coverSubtitle: { fontSize: 12, color: WHITE, opacity: 0.8, lineHeight: 1.55 },
   coverDivider: {
     borderTopWidth: 1,
     borderTopColor: WHITE,
@@ -107,7 +115,7 @@ const styles = StyleSheet.create({
   },
   coverMetaText: { fontSize: 10, color: WHITE, marginBottom: 3 },
 
-  // ── Section cards ──────────────────────────────────────────────────────────
+  // ── Section cards ─────────────────────────────────────────────────────────
   sectionCard: {
     backgroundColor: SLATE_50,
     borderRadius: 5,
@@ -142,24 +150,7 @@ const styles = StyleSheet.create({
   },
 
   // ── Body text ──────────────────────────────────────────────────────────────
-  paragraph: {
-    fontSize: 10,
-    color: SLATE_700,
-    lineHeight: 1.6,
-    marginBottom: 5,
-  },
-  bulletRow: {
-    flexDirection: "row",
-    marginBottom: 4,
-  },
-  bulletDot: { width: 14, fontSize: 10, color: INDIGO },
-  bulletText: { flex: 1, fontSize: 10, color: SLATE_700, lineHeight: 1.6 },
-  numberedRow: {
-    flexDirection: "row",
-    marginBottom: 4,
-  },
-  numberedNum: { fontFamily: FONT_BOLD, width: 20, fontSize: 10, color: INDIGO },
-  numberedText: { flex: 1, fontSize: 10, color: SLATE_700, lineHeight: 1.6 },
+  paragraph: { fontSize: 10, color: SLATE_700, lineHeight: 1.6, marginBottom: 4 },
   subheading: {
     fontFamily: FONT_BOLD,
     fontSize: 10,
@@ -167,8 +158,14 @@ const styles = StyleSheet.create({
     marginBottom: 4,
     marginTop: 6,
   },
+  bulletRow: { flexDirection: "row", marginBottom: 4 },
+  bulletDot: { width: 14, fontSize: 10, color: INDIGO },
+  bulletText: { flex: 1, fontSize: 10, color: SLATE_700, lineHeight: 1.6 },
+  numberedRow: { flexDirection: "row", marginBottom: 4 },
+  numberedNum: { fontFamily: FONT_BOLD, width: 20, fontSize: 10, color: INDIGO },
+  numberedText: { flex: 1, fontSize: 10, color: SLATE_700, lineHeight: 1.6 },
 
-  // ── Color swatches ─────────────────────────────────────────────────────────
+  // ── Color swatches ────────────────────────────────────────────────────────
   swatchRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -188,7 +185,7 @@ const styles = StyleSheet.create({
   swatchLabel: { fontSize: 8, fontFamily: "Courier", color: SLATE_500 },
 });
 
-// ── Helpers ─────────────────────────────────────────────────────────────────
+// ── Helpers ──────────────────────────────────────────────────────────────────
 
 interface Section { title: string; body: string }
 
@@ -205,7 +202,6 @@ function extractHexCodes(text: string): string[] {
   return text.match(/#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3}/g) ?? [];
 }
 
-/** Pull orphaned hex codes back onto the same line as their label, strip empty parens. */
 function normalizeBody(body: string): string {
   return body
     .replace(/\(\s*\n\s*(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})\s*\n\s*\)/g, "($1)")
@@ -214,26 +210,26 @@ function normalizeBody(body: string): string {
     .replace(/[ \t]{2,}/g, " ");
 }
 
-// ── Body renderer ────────────────────────────────────────────────────────────
+// ── Body renderer ─────────────────────────────────────────────────────────────
 
 function RenderBody({ body }: { body: string }) {
   const lines = normalizeBody(body).split("\n").filter(Boolean);
+  // Use a View wrapper — react-pdf layout engine handles View children more
+  // reliably than React fragments when computing page breaks.
   return (
-    // Wrapping in a View (not a fragment) is safer with react-pdf layout engine
     <View>
       {lines.map((line, i) => {
         const clean = line.replace(/\*\*/g, "").trim();
 
-        // Bullet
         if (/^[-•*]\s/.test(clean)) {
           const content = clean.replace(/^[-•*]\s/, "");
           const hexes = extractHexCodes(content);
-          const displayText = content.replace(/#[0-9A-Fa-f]{3,6}/g, "").replace(/\(\s*\)/g, "").trim();
+          const display = content.replace(/#[0-9A-Fa-f]{3,6}/g, "").replace(/\(\s*\)/g, "").trim();
           return (
             <View key={i} style={styles.bulletRow}>
               <Text style={styles.bulletDot}>•</Text>
               <View style={{ flex: 1 }}>
-                <Text style={styles.bulletText}>{displayText}</Text>
+                <Text style={styles.bulletText}>{display}</Text>
                 {hexes.map((hex, hi) => (
                   <View key={hi} style={styles.swatchRow}>
                     <View style={[styles.swatch, { backgroundColor: hex }]} />
@@ -245,7 +241,6 @@ function RenderBody({ body }: { body: string }) {
           );
         }
 
-        // Numbered list
         if (/^\d+\.\s/.test(clean)) {
           const match = clean.match(/^(\d+)\.\s(.*)/);
           if (match) {
@@ -258,17 +253,19 @@ function RenderBody({ body }: { body: string }) {
           }
         }
 
-        // Sub-heading (markdown ### or ##)
         if (/^#{1,3}\s/.test(clean)) {
-          return <Text key={i} style={styles.subheading}>{clean.replace(/^#{1,3}\s/, "")}</Text>;
+          return (
+            <Text key={i} style={styles.subheading}>
+              {clean.replace(/^#{1,3}\s/, "")}
+            </Text>
+          );
         }
 
-        // Plain paragraph — extract hex swatches as a separate row beneath
         const hexes = extractHexCodes(clean);
-        const displayText = clean.replace(/#[0-9A-Fa-f]{3,6}/g, "").replace(/\(\s*\)/g, "").trim();
+        const display = clean.replace(/#[0-9A-Fa-f]{3,6}/g, "").replace(/\(\s*\)/g, "").trim();
         return (
           <View key={i}>
-            <Text style={styles.paragraph}>{displayText}</Text>
+            <Text style={styles.paragraph}>{display}</Text>
             {hexes.map((hex, hi) => (
               <View key={hi} style={styles.swatchRow}>
                 <View style={[styles.swatch, { backgroundColor: hex }]} />
@@ -282,12 +279,13 @@ function RenderBody({ body }: { body: string }) {
   );
 }
 
-// ── Section card ─────────────────────────────────────────────────────────────
+// ── Section card ──────────────────────────────────────────────────────────────
 
 function SectionCard({ section, index }: { section: Section; index: number }) {
   return (
+    // No wrap={false} on the card itself — long sections flow across pages.
+    // wrap={false} on the header row only so the title never orphans alone.
     <View style={styles.sectionCard}>
-      {/* Keep header + at least one line of content together */}
       <View style={styles.sectionHeader} wrap={false}>
         <View style={styles.sectionNumber}>
           <Text style={styles.sectionNumberText}>{index + 1}</Text>
@@ -299,7 +297,7 @@ function SectionCard({ section, index }: { section: Section; index: number }) {
   );
 }
 
-// ── Main component ────────────────────────────────────────────────────────────
+// ── Document ──────────────────────────────────────────────────────────────────
 
 interface BriefPDFProps {
   completion: string;
@@ -313,14 +311,14 @@ export function BriefPDF({ completion, respondentName, company, generatedAt }: B
 
   return (
     <Document title="Website Brand & Style Guide" author={respondentName ?? "Executive Team"}>
-      {/* ── Cover ────────────────────────────────────────────────────────── */}
+      {/* ── Cover ─────────────────────────────────────────────────────────── */}
       <Page size="A4" style={styles.coverPage}>
         <View>
           <Text style={styles.coverBadge}>Brand Discovery Output</Text>
           <Text style={styles.coverTitle}>Website Brand{"\n"}& Style Guide</Text>
           <Text style={styles.coverSubtitle}>
             AI-generated creative brief based on executive questionnaire responses.
-            Use this document to align your design and development team before beginning the build.
+            Use this document to align your design team before the build.
           </Text>
         </View>
         <View style={styles.coverDivider}>
@@ -330,16 +328,18 @@ export function BriefPDF({ completion, respondentName, company, generatedAt }: B
         </View>
       </Page>
 
-      {/* ── Content pages ────────────────────────────────────────────────── */}
+      {/* ── Content pages ─────────────────────────────────────────────────── */}
       <Page size="A4" style={styles.page}>
         {/*
-          Header is in NORMAL FLOW with `fixed`.
-          react-pdf repeats it at the top of every page without absolute positioning,
-          so it never collides with content below it.
-        */}
+         * Header: absolute + fixed.
+         * `top: 16` is measured from the PHYSICAL page top because the Page has
+         * no border/margin of its own — the absolute reference box IS the page.
+         * paddingTop: 56 on the Page keeps all normal-flow content below ~36pt
+         * (where the header ends), leaving a clear gap.
+         */}
         <View style={styles.pageHeader} fixed>
-          <Text style={styles.pageHeaderTitle}>Website Brand & Style Guide</Text>
-          {company ? <Text style={styles.pageHeaderTitle}>{company}</Text> : null}
+          <Text style={styles.pageHeaderText}>Website Brand & Style Guide</Text>
+          {company ? <Text style={styles.pageHeaderText}>{company}</Text> : null}
         </View>
 
         {sections.map((s, i) => (
@@ -347,14 +347,14 @@ export function BriefPDF({ completion, respondentName, company, generatedAt }: B
         ))}
 
         {/*
-          Page number: absolute Text anchored to the physical page bottom.
-          paddingBottom: 52 on the page ensures content ends well above this.
-          Using a View so we can add the top border line.
-        */}
-        <View style={styles.pageNum} fixed>
-          <Text style={styles.pageNumText}>Confidential · Generated {generatedAt}</Text>
+         * Footer: absolute + fixed.
+         * `bottom: 14` measured from physical page bottom.
+         * paddingBottom: 48 keeps content above ~38pt from bottom.
+         */}
+        <View style={styles.pageFooter} fixed>
+          <Text style={styles.pageFooterText}>Confidential · {generatedAt}</Text>
           <Text
-            style={styles.pageNumText}
+            style={styles.pageFooterText}
             render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
           />
         </View>
