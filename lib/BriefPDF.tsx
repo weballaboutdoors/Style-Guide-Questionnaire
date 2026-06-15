@@ -166,20 +166,20 @@ const styles = StyleSheet.create({
   swatchRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginTop: 2,
-    marginBottom: 4,
-    marginLeft: 14,
+    marginTop: 1,
+    marginBottom: 5,
+    marginLeft: 10,
   },
   swatch: {
-    width: 13,
-    height: 13,
+    width: 14,
+    height: 14,
     borderRadius: 3,
-    marginRight: 6,
+    marginRight: 7,
     borderWidth: 0.5,
     borderColor: SLATE_200,
     borderStyle: "solid",
   },
-  swatchLabel: { fontSize: 8, fontFamily: "Courier", color: SLATE_500 },
+  swatchLabel: { fontSize: 9, fontFamily: "Courier", color: SLATE_500 },
 });
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -217,13 +217,13 @@ function RenderBody({ body }: { body: string }) {
         const clean = line.replace(/\*\*/g, "").trim();
 
         // ── Bullet ──────────────────────────────────────────────────────────
-        // Use a plain indented Text — no flex row layout.
-        // Flex rows with Text children cause react-pdf to mis-size text,
-        // which produces visual overlap between adjacent items.
+        // Plain indented Text — no flex row (avoids react-pdf height mis-calc).
+        // Keep hex codes IN the text so they read inline with the color name,
+        // then show a swatch chip below purely as a visual reference.
         if (/^[-•*]\s/.test(clean)) {
           const content = clean.replace(/^[-•*]\s/, "");
           const hexes = extractHexCodes(content);
-          const display = content.replace(/#[0-9A-Fa-f]{3,6}/g, "").replace(/\(\s*\)/g, "").trim();
+          const display = content.replace(/\(\s*\)/g, "").trim();
           return (
             <View key={i}>
               <Text style={styles.bulletText}>{"• " + display}</Text>
@@ -259,8 +259,10 @@ function RenderBody({ body }: { body: string }) {
         }
 
         // ── Plain paragraph + optional color swatches ────────────────────────
+        // Keep hex codes in the text display (so "Violet – #4f46e5" reads naturally),
+        // then show a swatch chip below as a visual color reference.
         const hexes = extractHexCodes(clean);
-        const display = clean.replace(/#[0-9A-Fa-f]{3,6}/g, "").replace(/\(\s*\)/g, "").trim();
+        const display = clean.replace(/\(\s*\)/g, "").trim();
         return (
           <View key={i}>
             <Text style={styles.paragraph}>{display}</Text>
