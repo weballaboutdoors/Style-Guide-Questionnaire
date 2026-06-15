@@ -258,14 +258,15 @@ export default function BriefPage() {
             </div>
           )}
 
-          {isDone && sections.length > 0 && (
+          {/* Action bar — visible as soon as any sections are rendered */}
+          {sections.length > 0 && (
             <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-6">
-              <button onClick={generate} className="btn-ghost">
-                Regenerate
+              <button onClick={generate} disabled={isStreaming} className="btn-ghost disabled:opacity-40">
+                {isStreaming ? "Generating..." : "Regenerate"}
               </button>
               <button
                 onClick={downloadPDF}
-                disabled={pdfLoading}
+                disabled={pdfLoading || isStreaming}
                 className="btn-primary disabled:opacity-50"
               >
                 {pdfLoading ? (
@@ -273,6 +274,8 @@ export default function BriefPage() {
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
                     Building PDF...
                   </span>
+                ) : isStreaming ? (
+                  "Download PDF (wait for completion)"
                 ) : (
                   "Download PDF"
                 )}
