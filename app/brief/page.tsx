@@ -15,16 +15,16 @@ function parseSections(text: string): { title: string; body: string }[] {
   });
 }
 
-/** Color swatch — detects hex codes in text and renders small chips */
+/** Inline color swatch — splits on hex codes and renders chips */
 function ColorLine({ text }: { text: string }) {
   const parts = text.split(/(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})/g);
   return (
-    <span>
+    <span className="break-words">
       {parts.map((p, i) =>
         /^#[0-9A-Fa-f]{3,6}$/.test(p) ? (
-          <span key={i} className="inline-flex items-center gap-1">
-            <span className="inline-block h-4 w-4 rounded-full border border-slate-300" style={{ background: p }} />
-            <code className="text-xs font-mono">{p}</code>
+          <span key={i} className="inline-flex items-center gap-1 whitespace-nowrap">
+            <span className="inline-block h-3.5 w-3.5 shrink-0 rounded-sm border border-slate-300" style={{ background: p }} />
+            <code className="text-xs font-mono text-slate-600">{p}</code>
           </span>
         ) : (
           <span key={i}>{p}</span>
@@ -32,6 +32,24 @@ function ColorLine({ text }: { text: string }) {
       )}
     </span>
   );
+}
+
+/**
+ * Pre-process the raw section body before splitting into lines:
+ * 1. Join lines where a hex code is on its own line back onto the previous line
+ *    so "Violet (\n#4f46e5\n)" becomes "Violet (#4f46e5)"
+ * 2. Remove any remaining empty-paren artifacts "()" / "( )"
+ */
+function normalizeBody(body: string): string {
+  return body
+    // Pull a lone hex code up onto the line that ends with "(" or a word
+    .replace(/\(\s*\n\s*(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})\s*\n\s*\)/g, "($1)")
+    // Pull a lone hex code up when it sits on its own line after any text
+    .replace(/([^\n]+)\n\s*(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})\s*\n/g, "$1 $2\n")
+    // Remove empty parens
+    .replace(/\(\s*\)/g, "")
+    // Collapse runs of spaces
+    .replace(/[ \t]{2,}/g, " ");
 }
 
 function SectionIcon({ title }: { title: string }) {
@@ -51,51 +69,53 @@ function SectionIcon({ title }: { title: string }) {
 }
 
 function BriefSection({ title, body, index }: { title: string; body: string; index: number }) {
-  const lines = body.split("\n").filter(Boolean);
+  const lines = normalizeBody(body).split("\n").filter(Boolean);
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
       <div className="mb-4 flex items-center gap-2">
         <span className="text-xl"><SectionIcon title={title} /></span>
         <h3 className="text-sm font-bold uppercase tracking-widest text-indigo-600">{title}</h3>
-        <span className="ml-auto flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">{index + 1}</span>
+        <span className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">{index + 1}</span>
       </div>
-      <div className="space-y-1.5 text-sm leading-relaxed text-slate-700">
+      <div className="space-y-2.5 text-sm leading-relaxed text-slate-700">
         {lines.map((line, i) => {
-          if (/^[-•*]\s/.test(line)) {
+          const clean = line.replace(/\*\*/g, "").trim();
+
+          if (/^[-•*]\s/.test(clean)) {
             return (
-              <div key={i} className="flex items-start gap-2">
-                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
-                <ColorLine text={line.replace(/^[-•*]\s/, "")} />
+              <div key={i} className="flex items-baseline gap-2">
+                <span className="mt-[0.4em] h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                <div className="min-w-0 flex-1">
+                  <ColorLine text={clean.replace(/^[-•*]\s/, "")} />
+                </div>
               </div>
             );
           }
-          if (/^\d+\.\s/.test(line)) {
-            const [num, ...rest] = line.split(/\.\s(.*)/, 2);
-            return (
-              <div key={i} className="flex items-start gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">{num}</span>
-                <ColorLine text={rest.join("")} />
-              </div>
-            );
+          if (/^\d+\.\s/.test(clean)) {
+            const match = clean.match(/^(\d+)\.\s(.*)/);
+            if (match) {
+              return (
+                <div key={i} className="flex items-baseline gap-2">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">{match[1]}</span>
+                  <div className="min-w-0 flex-1">
+                    <ColorLine text={match[2]} />
+                  </div>
+                </div>
+              );
+            }
           }
-          if (/^#{1,3}\s/.test(line)) {
-            return <p key={i} className="font-semibold text-slate-900"><ColorLine text={line.replace(/^#{1,3}\s/, "")} /></p>;
-          }
-          if (/\*\*[^*]+\*\*/.test(line)) {
-            const boldParts = line.split(/(\*\*[^*]+\*\*)/g);
+          if (/^#{1,3}\s/.test(clean)) {
             return (
-              <p key={i}>
-                {boldParts.map((bp, bi) =>
-                  /^\*\*[^*]+\*\*$/.test(bp) ? (
-                    <strong key={bi}>{bp.replace(/\*\*/g, "")}</strong>
-                  ) : (
-                    <ColorLine key={bi} text={bp} />
-                  )
-                )}
+              <p key={i} className="font-semibold text-slate-900">
+                <ColorLine text={clean.replace(/^#{1,3}\s/, "")} />
               </p>
             );
           }
-          return <p key={i}><ColorLine text={line} /></p>;
+          return (
+            <p key={i} className="leading-relaxed">
+              <ColorLine text={clean} />
+            </p>
+          );
         })}
       </div>
     </div>

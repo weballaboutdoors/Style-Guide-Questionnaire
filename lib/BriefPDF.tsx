@@ -128,8 +128,20 @@ function extractHexCodes(text: string): string[] {
   return text.match(/#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3}/g) ?? [];
 }
 
+/**
+ * Same normalisation as the web page — join orphaned hex lines back onto their
+ * parent line, strip empty parens, collapse extra spaces.
+ */
+function normalizeBody(body: string): string {
+  return body
+    .replace(/\(\s*\n\s*(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})\s*\n\s*\)/g, "($1)")
+    .replace(/([^\n]+)\n\s*(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})\s*\n/g, "$1 $2\n")
+    .replace(/\(\s*\)/g, "")
+    .replace(/[ \t]{2,}/g, " ");
+}
+
 function RenderBody({ body }: { body: string }) {
-  const lines = body.split("\n").filter(Boolean);
+  const lines = normalizeBody(body).split("\n").filter(Boolean);
   return (
     <>
       {lines.map((line, i) => {

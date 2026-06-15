@@ -24,12 +24,11 @@ One sharp paragraph (5–7 sentences) summarising the brand direction, target us
 3–5 bullet points capturing the core personality traits derived from the slider answers. Each bullet: trait + one sentence of what that means in practice for design decisions.
 
 === COLOR PALETTE
-Recommend a primary, secondary, and 1–2 accent colors. For each:
-- Name
-- Hex code
-- Usage (where and why it goes)
-- One sentence rationale tied to the answers
+Recommend a primary, secondary, and 1–2 accent colors. For each color write EXACTLY this format on a single line, then follow with usage and rationale as separate bullet points:
+- Color Name – #hexcode – one-sentence usage note
+- Rationale: one sentence tied to the answers
 
+Put the hex code on the SAME line as the color name, always. Never put the hex code alone on its own line.
 Also note 1 color to avoid and why.
 
 === TYPOGRAPHY SYSTEM
