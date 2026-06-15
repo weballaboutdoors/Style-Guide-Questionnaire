@@ -1,0 +1,192 @@
+1. Add a “Business Goals” Section Near the Top
+
+A website isn’t really a design project—it’s a business project.
+
+Ask:
+
+* What is the primary purpose of the website?
+* Rank these in order of importance:
+    * Online sales
+    * Lead generation
+    * Brand awareness
+    * Customer support
+    * Education
+    * Recruitment
+* What metrics would define success?
+* What business problems should the new website solve?
+
+This helps prevent designing a Ferrari when leadership actually needs a pickup truck.
+
+⸻
+
+2. Add “Brand Attributes” With Forced Choices
+
+Instead of asking only open-ended questions, force decisions.
+
+For each pair, select where the company falls:
+
+Traditional	Modern
+Corporate	Friendly
+Premium	Affordable
+Technical	Simple
+Conservative	Innovative
+Serious	Approachable
+Established	Disruptive
+Expert	Teacher
+Industrial	Lifestyle
+
+These answers become incredibly useful when selecting colors, imagery, and typography.
+
+⸻
+
+3. Add a Logo & Brand Asset Audit
+
+Ask:
+
+* Is the logo changing?
+* Are existing brand colors staying?
+* Are there existing brand guidelines?
+* What assets already exist?
+* What brand elements must remain untouched?
+
+You don’t want to build a style guide only to discover leadership is attached to an old logo or color.
+
+⸻
+
+4. Add an Imagery Direction Section
+
+This is one of the biggest missing pieces in many questionnaires.
+
+Ask leadership to choose:
+
+Photography Style
+
+* Product-focused
+* Lifestyle
+* Industrial
+* Team-focused
+* Customer-focused
+
+Image Mood
+
+* Bright and optimistic
+* Clean and professional
+* Rugged and industrial
+* Premium and elegant
+* Technical and precise
+
+For a company like AllAboutDoors, this can completely change the website’s personality.
+
+⸻
+
+5. Add a “What We Never Want To Be” Section
+
+This is gold.
+
+Ask:
+
+* What brands feel wrong for us?
+* What design trends should we avoid?
+* What would make this site feel untrustworthy?
+* What frustrates you on other websites?
+
+Negative examples often produce better answers than positive ones.
+
+⸻
+
+6. Add Accessibility Questions
+
+Leadership rarely thinks about this.
+
+Ask:
+
+* Should accessibility be a high priority?
+* Are there customer groups with specific needs?
+* How important is readability for older users?
+
+Given your audience likely includes contractors and homeowners in older age groups, this matters.
+
+⸻
+
+7. Add a Content Hierarchy Exercise
+
+Ask them to rank:
+
+* Products
+* Categories
+* Search
+* Educational content
+* Support
+* Company story
+* Reviews
+* Promotions
+
+This influences homepage layout far more than color choices.
+
+⸻
+
+8. Add an AI-Assisted Design Summary Requirement
+
+At the end of the prompt, tell Cursor:
+
+Based on all questionnaire responses, generate a comprehensive website style guide recommendation including:
+
+* Color palette recommendations
+* Typography recommendations
+* Brand personality profile
+* UI component recommendations
+* Photography direction
+* Iconography direction
+* Accessibility recommendations
+* Homepage strategy
+* Navigation strategy
+* Mobile-first recommendations
+* Design principles
+* Example website inspirations
+* A one-page executive summary
+
+This turns the questionnaire into a system that not only collects information but also produces a design brief.
+
+⸻
+
+9. Add a “Decision Confidence” Scale
+
+After each major section ask:
+
+How confident are you in these answers?
+
+* Very confident
+* Somewhat confident
+* Unsure
+
+This helps identify where leadership is guessing versus where they have strong opinions.
+
+⸻
+
+10. Add a Website Inspiration Gallery Section
+
+Have them provide:
+
+* 3 websites they love
+* 3 websites they dislike
+* What specifically they like/dislike
+
+Ask about:
+
+* Navigation
+* Homepage
+* Colors
+* Typography
+* Product pages
+* Search experience
+
+People are usually much better at reacting to examples than describing design preferences from scratch.
+
+⸻
+
+Make it a 3-part process:
+
+1. Executive Questionnaire (Owner + GM)
+2. Competitive Analysis Workshop
+3. AI-generated Style Guide & Creative Brief
+

@@ -1,0 +1,272 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useCompletion } from "@ai-sdk/react";
+import Link from "next/link";
+import { Answers } from "@/lib/types";
+
+const SECTIONS = [
+  "EXECUTIVE SUMMARY",
+  "BRAND PERSONALITY PROFILE",
+  "COLOR PALETTE",
+  "TYPOGRAPHY SYSTEM",
+  "IMAGERY & PHOTOGRAPHY DIRECTION",
+  "DESIGN PRINCIPLES",
+  "UI COMPONENT DIRECTION",
+  "HOMEPAGE STRATEGY",
+  "COMPETITIVE POSITIONING NOTE",
+  "WHAT TO AVOID",
+] as const;
+
+/** Parse the streamed text into named sections using === delimiters */
+function parseSections(text: string): { title: string; body: string }[] {
+  const parts = text.split(/^===\s*/m).filter(Boolean);
+  return parts.map((p) => {
+    const newline = p.indexOf("\n");
+    if (newline === -1) return { title: p.trim(), body: "" };
+    return { title: p.slice(0, newline).trim(), body: p.slice(newline + 1).trim() };
+  });
+}
+
+/** Color swatch — detects hex codes in text and renders small chips */
+function ColorLine({ text }: { text: string }) {
+  const parts = text.split(/(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})/g);
+  return (
+    <span>
+      {parts.map((p, i) =>
+        /^#[0-9A-Fa-f]{3,6}$/.test(p) ? (
+          <span key={i} className="inline-flex items-center gap-1">
+            <span className="inline-block h-4 w-4 rounded-full border border-slate-300" style={{ background: p }} />
+            <code className="text-xs font-mono">{p}</code>
+          </span>
+        ) : (
+          <span key={i}>{p}</span>
+        )
+      )}
+    </span>
+  );
+}
+
+function SectionIcon({ title }: { title: string }) {
+  const icons: Record<string, string> = {
+    "EXECUTIVE SUMMARY": "📋",
+    "BRAND PERSONALITY PROFILE": "🧭",
+    "COLOR PALETTE": "🎨",
+    "TYPOGRAPHY SYSTEM": "🔤",
+    "IMAGERY & PHOTOGRAPHY DIRECTION": "📷",
+    "DESIGN PRINCIPLES": "📐",
+    "UI COMPONENT DIRECTION": "🧩",
+    "HOMEPAGE STRATEGY": "🏠",
+    "COMPETITIVE POSITIONING NOTE": "🏆",
+    "WHAT TO AVOID": "🚫",
+  };
+  return <span>{icons[title] ?? "◆"}</span>;
+}
+
+function BriefSection({ title, body, index }: { title: string; body: string; index: number }) {
+  const lines = body.split("\n").filter(Boolean);
+  return (
+    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="mb-4 flex items-center gap-2">
+        <span className="text-xl"><SectionIcon title={title} /></span>
+        <h3 className="text-sm font-bold uppercase tracking-widest text-indigo-600">{title}</h3>
+        <span className="ml-auto flex h-6 w-6 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">{index + 1}</span>
+      </div>
+      <div className="space-y-1.5 text-sm leading-relaxed text-slate-700">
+        {lines.map((line, i) => {
+          if (/^[-•*]\s/.test(line)) {
+            return (
+              <div key={i} className="flex items-start gap-2">
+                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-400" />
+                <ColorLine text={line.replace(/^[-•*]\s/, "")} />
+              </div>
+            );
+          }
+          if (/^\d+\.\s/.test(line)) {
+            const [num, ...rest] = line.split(/\.\s(.*)/, 2);
+            return (
+              <div key={i} className="flex items-start gap-2">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">{num}</span>
+                <ColorLine text={rest.join("")} />
+              </div>
+            );
+          }
+          if (/^#{1,3}\s/.test(line)) {
+            return <p key={i} className="font-semibold text-slate-900"><ColorLine text={line.replace(/^#{1,3}\s/, "")} /></p>;
+          }
+          if (/\*\*[^*]+\*\*/.test(line)) {
+            const boldParts = line.split(/(\*\*[^*]+\*\*)/g);
+            return (
+              <p key={i}>
+                {boldParts.map((bp, bi) =>
+                  /^\*\*[^*]+\*\*$/.test(bp) ? (
+                    <strong key={bi}>{bp.replace(/\*\*/g, "")}</strong>
+                  ) : (
+                    <ColorLine key={bi} text={bp} />
+                  )
+                )}
+              </p>
+            );
+          }
+          return <p key={i}><ColorLine text={line} /></p>;
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default function BriefPage() {
+  const [answers, setAnswers] = useState<Answers | null>(null);
+  const [hasAnswers, setHasAnswers] = useState(false);
+  const [respondentName, setRespondentName] = useState("");
+
+  useEffect(() => {
+    try {
+      // Prefer the post-submit snapshot; fall back to in-progress wizard state.
+      const raw =
+        localStorage.getItem("sgq:brief-ready") ||
+        localStorage.getItem("sgq:questionnaire");
+      if (raw) {
+        const saved = JSON.parse(raw);
+        if (saved.answers && Object.keys(saved.answers).length > 0) {
+          setAnswers(saved.answers);
+          setRespondentName(saved.respondent?.respondentName ?? "");
+          setHasAnswers(true);
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const flatAnswers = answers
+    ? Object.fromEntries(
+        Object.entries(answers).map(([k, v]) => [
+          k,
+          Array.isArray(v) ? v.join(", ") : String(v ?? ""),
+        ])
+      )
+    : {};
+
+  const { completion, complete, isLoading, error } = useCompletion({
+    api: "/api/brief",
+  });
+
+  const isStreaming = isLoading;
+  const isDone = !isLoading && completion.length > 0;
+
+  const sections = parseSections(completion);
+
+  function generate() {
+    complete("", { body: { answers: flatAnswers } });
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-12">
+      <div className="mb-8">
+        <span className="text-xs font-semibold uppercase tracking-widest text-indigo-600">Part 3</span>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900">
+          AI Style Guide &amp; Creative Brief
+        </h1>
+        <p className="mt-2 text-slate-500">
+          Generated from your questionnaire answers. Takes about 30–45 seconds.
+        </p>
+      </div>
+
+      {!hasAnswers ? (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6">
+          <p className="font-medium text-amber-800">No questionnaire answers found</p>
+          <p className="mt-1 text-sm text-amber-700">
+            Complete Part 1 first — your answers are saved in this browser automatically.
+          </p>
+          <Link href="/questionnaire" className="btn-primary mt-4 inline-flex">
+            Go to Part 1 →
+          </Link>
+        </div>
+      ) : (
+        <>
+          {/* Respondent + generate button */}
+          {!isDone && (
+            <div className="mb-8 flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div>
+                <p className="font-medium text-slate-900">
+                  {respondentName ? `${respondentName}'s answers` : "Questionnaire answers loaded"}
+                </p>
+                <p className="text-sm text-slate-500">
+                  {Object.keys(flatAnswers).length} responses from Part 1
+                </p>
+              </div>
+              <button
+                onClick={generate}
+                disabled={isStreaming}
+                className="btn-primary disabled:opacity-50"
+              >
+                {isStreaming ? (
+                  <span className="flex items-center gap-2">
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    Generating...
+                  </span>
+                ) : (
+                  "Generate Style Guide"
+                )}
+              </button>
+            </div>
+          )}
+
+          {/* Streaming progress indicator */}
+          {isStreaming && sections.length === 0 && (
+            <div className="mb-6 flex items-center gap-3 text-sm text-slate-500">
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-indigo-600 border-t-transparent" />
+              Thinking through your brand...
+            </div>
+          )}
+
+          {/* Error */}
+          {error && (
+            <div className="mb-6 rounded-xl bg-rose-50 p-4 text-sm text-rose-700">
+              {error.message.includes("AI_GATEWAY_API_KEY") || error.message.includes("401")
+                ? "API key not configured. Add AI_GATEWAY_API_KEY to .env.local and restart the dev server."
+                : `Error: ${error.message}`}
+            </div>
+          )}
+
+          {/* Rendered sections */}
+          {sections.length > 0 && (
+            <div className="space-y-4">
+              {sections.map((s, i) => (
+                <BriefSection key={i} title={s.title} body={s.body} index={i} />
+              ))}
+              {isStreaming && (
+                <div className="flex items-center gap-2 py-2 text-sm text-slate-400">
+                  <span className="h-3 w-3 animate-pulse rounded-full bg-indigo-400" />
+                  Writing...
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Done actions */}
+          {isDone && sections.length > 0 && (
+            <div className="mt-8 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-6">
+              <button
+                onClick={generate}
+                className="btn-ghost"
+              >
+                Regenerate
+              </button>
+              <button
+                onClick={() => window.print()}
+                className="btn-ghost"
+              >
+                Print / Save PDF
+              </button>
+              <Link href="/" className="ml-auto text-sm text-slate-400 hover:text-slate-600">
+                ← Back to start
+              </Link>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

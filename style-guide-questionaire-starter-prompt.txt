@@ -1,0 +1,236 @@
+Create a professional executive-level Website Brand & Style Discovery Questionnaire that will be completed by company owners, executives, and general managers before a website redesign.
+
+The questionnaire should gather information needed to create a complete website style guide, branding direction, and user experience strategy.
+
+Organize the questionnaire into the following sections:
+
+1. Company Vision & Brand Identity
+
+Questions should uncover:
+
+* Company mission
+* Company values
+* What makes the company different
+* Desired customer perception
+* Brand personality
+* Long-term business goals
+
+Example questions:
+
+* What three words should customers use to describe our company?
+* If our company were a person, how would you describe its personality?
+* What do we do better than competitors?
+* What should customers feel when they visit our website?
+
+⸻
+
+2. Target Audience
+
+Questions should identify:
+
+* Primary customer types
+* Customer demographics
+* Customer pain points
+* Customer goals
+* Technical skill level of users
+
+Example questions:
+
+* Who is our ideal customer?
+* What problems are they trying to solve?
+* What information do they expect to find immediately?
+
+⸻
+
+3. Brand Personality
+
+Provide rating scales for:
+
+* Professional ↔ Casual
+* Traditional ↔ Modern
+* Conservative ↔ Innovative
+* Technical ↔ Simple
+* Premium ↔ Budget-Friendly
+* Corporate ↔ Friendly
+
+Include explanations for each.
+
+⸻
+
+4. Visual Design Preferences
+
+Questions about:
+
+* Overall design style
+* Desired first impression
+* Photography preferences
+* Illustration preferences
+* Icon styles
+* White space usage
+* Layout preferences
+
+Example questions:
+
+* Which websites best represent the look and feel you want?
+* What websites do you dislike and why?
+* Do you prefer clean/minimal layouts or information-rich layouts?
+
+⸻
+
+5. Color Preferences
+
+Questions should gather:
+
+* Preferred primary colors
+* Secondary colors
+* Accent colors
+* Colors to avoid
+* Industry color expectations
+
+Include a section for uploading examples.
+
+⸻
+
+6. Typography Preferences
+
+Questions should gather:
+
+* Modern vs traditional fonts
+* Serif vs sans-serif
+* Readability priorities
+* Font examples they like
+* Brand personality through typography
+
+Show example categories such as:
+
+* Modern Corporate
+* Industrial
+* Luxury
+* Technical
+* Traditional
+* Friendly
+
+⸻
+
+7. Website Features & Functionality
+
+Questions should gather:
+
+* Required features
+* Desired features
+* Nice-to-have features
+
+Examples:
+
+* Live chat
+* Search tools
+* Product comparison
+* Account portal
+* Resource center
+* Knowledge base
+* AI assistant
+* Video content
+
+⸻
+
+8. User Experience Priorities
+
+Ask respondents to rank:
+
+* Ease of navigation
+* Speed
+* Mobile experience
+* Product discovery
+* Search functionality
+* Education/resources
+* Conversion optimization
+
+⸻
+
+9. Competitor Analysis
+
+Questions should gather:
+
+* Competitors they admire
+* Competitors they dislike
+* Features worth copying
+* Features to avoid
+
+⸻
+
+10. Trust & Credibility
+
+Questions about:
+
+* Certifications
+* Reviews
+* Testimonials
+* Awards
+* Industry expertise
+
+Ask how prominently these should be displayed.
+
+⸻
+
+11. Content & Messaging
+
+Questions should gather:
+
+* Tone of voice
+* Writing style
+* Technical depth
+* Preferred CTAs
+* Brand messaging priorities
+
+Examples:
+
+* Educational
+* Authoritative
+* Friendly
+* Consultative
+* Sales-focused
+
+⸻
+
+12. Executive Vision
+
+Include open-ended questions:
+
+* If this website is wildly successful, what does that look like in 3 years?
+* What is the most important thing visitors should remember?
+* What is the one thing you absolutely do not want the new website to become?
+* If budget and technology were unlimited, what would your dream website include?
+
+⸻
+
+Deliverable Format
+
+Create:
+
+1. Multiple-choice questions
+2. Rating scale questions
+3. Open-ended questions
+4. Priority-ranking exercises
+5. A final scoring summary that identifies:
+
+* Recommended design direction
+* Recommended color approach
+* Recommended typography style
+* Recommended UX strategy
+* Recommended content strategy
+* Recommended brand personality profile
+
+Format the questionnaire professionally so it can be converted directly into a Google Form, PDF, or internal discovery document.
+
+⸻
+
+One thing I’d add for AllAboutDoors and your future projects: include a section called “Industry Positioning” that asks whether leadership wants the site to feel more like:
+
+* Amazon (huge selection)
+* Grainger (industrial expertise)
+* Home Depot (DIY friendly)
+* Apple (premium/simple)
+* McMaster-Carr (function over beauty)
+* Manufacturer (technical authority)
+
+That single section often tells you more about design direction than 20 color questions.
