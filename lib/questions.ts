@@ -102,7 +102,7 @@ export const questionnaireSections: Section[] = [
   {
     id: "visual_style",
     title: "Visual Style & Imagery",
-    description: "How the site looks and feels visually.",
+    description: "Click the styles that feel right for your brand. These drive every design decision.",
     includeConfidence: true,
     questions: [
       {
@@ -114,15 +114,15 @@ export const questionnaireSections: Section[] = [
       },
       {
         id: "design_styles",
-        label: "Which design personalities appeal to you? (select all that apply)",
-        type: "multi",
+        label: "Which of these website styles feel closest to your brand? (select all that apply)",
+        type: "image-choice",
         options: [
-          { value: "minimal",    label: "Minimal / lots of white space" },
-          { value: "bold",       label: "Bold / high-contrast" },
-          { value: "classic",    label: "Classic / timeless" },
-          { value: "techy",      label: "Modern / techy" },
-          { value: "warm",       label: "Warm / human" },
-          { value: "industrial", label: "Industrial / utilitarian" },
+          { value: "minimal",    label: "Minimal",    description: "Clean, airy, lots of white space" },
+          { value: "bold",       label: "Bold",       description: "High contrast, dark, commanding" },
+          { value: "classic",    label: "Classic",    description: "Timeless, editorial, serif-forward" },
+          { value: "techy",      label: "Techy",      description: "Dark mode, neon accents, precise" },
+          { value: "warm",       label: "Warm",       description: "Inviting, orange tones, human" },
+          { value: "industrial", label: "Industrial", description: "Rugged, utility-first, dense" },
         ],
       },
       {
@@ -162,11 +162,24 @@ export const questionnaireSections: Section[] = [
   {
     id: "color",
     title: "Color Direction",
-    description: "What colors feel right for the brand?",
+    description: "Pick a palette direction, then fine-tune with specific colors if you have them.",
     questions: [
       {
+        id: "color_palette_direction",
+        label: "Which palette direction appeals to you? (select all that apply)",
+        type: "palette-choice",
+        options: [
+          { value: "navy_gold",     label: "Navy & Gold",       colors: ["#1e3a5f", "#2d5a8e", "#b8860b", "#f5f0e8"] },
+          { value: "slate_white",   label: "Slate & White",     colors: ["#1e293b", "#334155", "#64748b", "#f8fafc"] },
+          { value: "charcoal_violet",label: "Charcoal & Violet", colors: ["#0f172a", "#4f46e5", "#818cf8", "#e0e7ff"] },
+          { value: "forest_cream",  label: "Forest & Cream",    colors: ["#14532d", "#166534", "#d4a843", "#fdfcf7"] },
+          { value: "industrial_orange", label: "Industrial & Orange", colors: ["#1c1917", "#292524", "#ea580c", "#fed7aa"] },
+          { value: "royal_silver",  label: "Royal Blue & Silver", colors: ["#1d4ed8", "#3b82f6", "#94a3b8", "#f1f5f9"] },
+        ],
+      },
+      {
         id: "primary_colors",
-        label: "Preferred primary color(s)",
+        label: "Or pick your own primary color(s)",
         type: "color",
       },
       {
@@ -185,21 +198,21 @@ export const questionnaireSections: Section[] = [
   {
     id: "typography",
     title: "Typography",
-    description: "How the brand feels in text.",
+    description: "Pick the typeface direction that best captures your brand voice.",
     includeConfidence: true,
     questions: [
       {
         id: "type_category",
-        label: "Which typographic personality fits best?",
-        type: "single",
+        label: "Which typographic style fits your brand?",
+        type: "font-choice",
         required: true,
         options: [
-          { value: "modern_corporate", label: "Modern Corporate",   description: "Clean, geometric sans-serifs" },
-          { value: "industrial",       label: "Industrial",         description: "Strong, utilitarian, no-nonsense" },
-          { value: "luxury",           label: "Luxury",             description: "Refined, editorial, elegant" },
-          { value: "technical",        label: "Technical",          description: "Precise, data-forward, mono-friendly" },
-          { value: "traditional",      label: "Traditional",        description: "Serif-based, established, trustworthy" },
-          { value: "friendly",         label: "Friendly",           description: "Rounded, approachable, conversational" },
+          { value: "modern_corporate", label: "Modern Corporate",   description: "Clean & geometric",  fontFamily: "Inter" },
+          { value: "industrial",       label: "Industrial",         description: "Strong & utilitarian", fontFamily: "Barlow Condensed" },
+          { value: "luxury",           label: "Luxury",             description: "Refined & editorial",  fontFamily: "Playfair Display" },
+          { value: "technical",        label: "Technical",          description: "Precise & data-forward", fontFamily: "IBM Plex Sans" },
+          { value: "traditional",      label: "Traditional",        description: "Trustworthy & classic",  fontFamily: "Merriweather" },
+          { value: "friendly",         label: "Friendly",           description: "Rounded & approachable", fontFamily: "Nunito" },
         ],
       },
       {

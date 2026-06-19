@@ -6,12 +6,19 @@ export type QuestionType =
   | "slider"
   | "rank"
   | "color"
-  | "url";
+  | "url"
+  | "image-choice"    // Visual card grid with CSS-rendered style mockups
+  | "palette-choice"  // Curated color palette selector
+  | "font-choice";    // Live Google Fonts preview cards
 
 export interface Option {
   value: string;
   label: string;
   description?: string;
+  /** palette-choice: array of hex strings rendered as swatches */
+  colors?: string[];
+  /** font-choice: Google Font family name, loaded on demand */
+  fontFamily?: string;
 }
 
 export interface Question {

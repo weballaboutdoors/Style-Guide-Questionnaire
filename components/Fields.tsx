@@ -57,8 +57,31 @@ export function Field({ question, value, onChange }: FieldProps) {
       return <ColorPicker value={(value as string[]) ?? []} onChange={onChange} />;
     case "url":
       return <UrlList count={question.count ?? 3} value={(value as string[]) ?? []} onChange={onChange} />;
-    default:
-      return null;
+    case "image-choice":
+      return (
+        <ImageChoiceField
+          options={question.options ?? []}
+          value={(value as string[]) ?? []}
+          multi={false}
+          onChange={onChange}
+        />
+      );
+    case "palette-choice":
+      return (
+        <PaletteChoiceField
+          options={question.options ?? []}
+          value={(value as string[]) ?? []}
+          onChange={onChange}
+        />
+      );
+    case "font-choice":
+      return (
+        <FontChoiceField
+          options={question.options ?? []}
+          value={value as string}
+          onChange={onChange}
+        />
+      );
   }
 }
 
@@ -226,6 +249,232 @@ function UrlList({ count, value, onChange }: { count: number; value: string[]; o
           onChange={(e) => update(i, e.target.value)}
         />
       ))}
+    </div>
+  );
+}
+
+// ── CSS-based mini website mockups ────────────────────────────────────────────
+
+const MOCKUP_CONFIGS: Record<string, {
+  bg: string; nav: string; hero: string; heroText: string;
+  sub: string; btn: string; btnText: string; lineLight: string; lineDark: string;
+  font: string;
+}> = {
+  minimal: {
+    bg: "#ffffff", nav: "#f8fafc", hero: "#ffffff", heroText: "#0f172a",
+    sub: "#94a3b8", btn: "#4f46e5", btnText: "#ffffff",
+    lineLight: "#e2e8f0", lineDark: "#cbd5e1", font: "system-ui",
+  },
+  bold: {
+    bg: "#0f172a", nav: "#1e293b", hero: "#0f172a", heroText: "#ffffff",
+    sub: "#94a3b8", btn: "#6366f1", btnText: "#ffffff",
+    lineLight: "#334155", lineDark: "#475569", font: "system-ui",
+  },
+  classic: {
+    bg: "#fdf8f0", nav: "#1e3a5f", hero: "#fdf8f0", heroText: "#1e3a5f",
+    sub: "#6b7280", btn: "#1e3a5f", btnText: "#ffffff",
+    lineLight: "#e8e0d4", lineDark: "#d4c9b8", font: "Georgia, serif",
+  },
+  techy: {
+    bg: "#0a0e1a", nav: "#111827", hero: "#0a0e1a", heroText: "#e2e8f0",
+    sub: "#22d3ee", btn: "#22d3ee", btnText: "#0a0e1a",
+    lineLight: "#1f2937", lineDark: "#374151", font: "monospace",
+  },
+  warm: {
+    bg: "#fffbf5", nav: "#f97316", hero: "#fffbf5", heroText: "#431407",
+    sub: "#9a3412", btn: "#f97316", btnText: "#ffffff",
+    lineLight: "#fed7aa", lineDark: "#fdba74", font: "system-ui",
+  },
+  industrial: {
+    bg: "#1c1917", nav: "#292524", hero: "#1c1917", heroText: "#e7e5e4",
+    sub: "#78716c", btn: "#dc2626", btnText: "#ffffff",
+    lineLight: "#44403c", lineDark: "#57534e", font: "monospace",
+  },
+};
+
+function StyleMockup({ style }: { style: string }) {
+  const c = MOCKUP_CONFIGS[style] ?? MOCKUP_CONFIGS.minimal;
+  return (
+    <div style={{ background: c.bg, borderRadius: 6, overflow: "hidden", width: "100%", aspectRatio: "4/3", fontSize: 0 }}>
+      {/* Nav bar */}
+      <div style={{ background: c.nav, height: "14%", display: "flex", alignItems: "center", padding: "0 10px", gap: 5 }}>
+        <div style={{ width: 8, height: 8, borderRadius: "50%", background: c.btn }} />
+        <div style={{ flex: 1, height: 4, borderRadius: 2, background: c.lineLight }} />
+        <div style={{ width: "22%", height: 4, borderRadius: 2, background: c.btn, opacity: 0.8 }} />
+      </div>
+      {/* Hero */}
+      <div style={{ padding: "10px 10px 6px", background: c.hero }}>
+        <div style={{ height: 10, width: "70%", borderRadius: 2, background: c.heroText, marginBottom: 5, fontFamily: c.font }} />
+        <div style={{ height: 5, width: "90%", borderRadius: 2, background: c.sub, marginBottom: 3 }} />
+        <div style={{ height: 5, width: "75%", borderRadius: 2, background: c.sub, marginBottom: 8 }} />
+        <div style={{ height: 12, width: "28%", borderRadius: 4, background: c.btn }} />
+      </div>
+      {/* Content cards */}
+      <div style={{ display: "flex", gap: 4, padding: "6px 10px" }}>
+        {[0.9, 0.7, 0.8].map((w, i) => (
+          <div key={i} style={{ flex: 1, background: c.lineLight, borderRadius: 4, padding: 5 }}>
+            <div style={{ height: 4, width: `${w * 100}%`, borderRadius: 2, background: c.lineDark, marginBottom: 3 }} />
+            <div style={{ height: 3, width: "100%", borderRadius: 2, background: c.lineLight }} />
+            <div style={{ height: 3, width: "80%", borderRadius: 2, background: c.lineLight, marginTop: 2 }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ImageChoiceField({
+  options, value, multi = true, onChange,
+}: {
+  options: Option[]; value: string[]; multi?: boolean; onChange: (v: Value) => void;
+}) {
+  const toggle = (v: string) => {
+    if (multi) {
+      const next = value.includes(v) ? value.filter((x) => x !== v) : [...value, v];
+      onChange(next);
+    } else {
+      onChange(value[0] === v ? [] : [v]);
+    }
+  };
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {options.map((o) => {
+        const active = value.includes(o.value);
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => toggle(o.value)}
+            className={`group relative flex flex-col overflow-hidden rounded-xl border-2 text-left transition-all ${
+              active ? "border-indigo-600 shadow-md shadow-indigo-100" : "border-slate-200 hover:border-slate-300"
+            }`}
+          >
+            <StyleMockup style={o.value} />
+            <div className={`px-3 py-2 ${active ? "bg-indigo-50" : "bg-white"}`}>
+              <span className={`text-sm font-semibold ${active ? "text-indigo-700" : "text-slate-800"}`}>
+                {o.label}
+              </span>
+              {o.description && <span className="block text-xs text-slate-500">{o.description}</span>}
+            </div>
+            {active && (
+              <span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-indigo-600 text-xs text-white">✓</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Palette choice ─────────────────────────────────────────────────────────────
+
+function PaletteChoiceField({
+  options, value, onChange,
+}: {
+  options: Option[]; value: string[]; onChange: (v: Value) => void;
+}) {
+  const toggle = (v: string) => {
+    const next = value.includes(v) ? value.filter((x) => x !== v) : [...value, v];
+    onChange(next);
+  };
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {options.map((o) => {
+        const active = value.includes(o.value);
+        const colors = o.colors ?? [];
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => toggle(o.value)}
+            className={`flex items-center gap-3 rounded-xl border-2 p-3 text-left transition-all ${
+              active ? "border-indigo-600 bg-indigo-50" : "border-slate-200 bg-white hover:border-slate-300"
+            }`}
+          >
+            {/* Swatch strip */}
+            <div className="flex shrink-0 overflow-hidden rounded-lg" style={{ width: 80, height: 36 }}>
+              {colors.map((hex, i) => (
+                <div key={i} style={{ flex: 1, background: hex }} />
+              ))}
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className={`block text-sm font-semibold ${active ? "text-indigo-700" : "text-slate-800"}`}>
+                {o.label}
+              </span>
+              <span className="block truncate text-xs text-slate-500">{colors.join("  ")}</span>
+            </div>
+            {active && (
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs text-white">✓</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Font choice ───────────────────────────────────────────────────────────────
+
+const FONT_LOAD_CACHE = new Set<string>();
+
+function FontChoiceField({
+  options, value, onChange,
+}: {
+  options: Option[]; value?: string; onChange: (v: Value) => void;
+}) {
+  // Load all Google Fonts used by this question on mount
+  if (typeof window !== "undefined") {
+    const families = options
+      .map((o) => o.fontFamily)
+      .filter((f): f is string => !!f && !FONT_LOAD_CACHE.has(f));
+    if (families.length) {
+      const url =
+        "https://fonts.googleapis.com/css2?family=" +
+        families.map((f) => f.replace(/ /g, "+") + ":wght@400;700").join("&family=") +
+        "&display=swap";
+      const link = document.createElement("link");
+      link.rel = "stylesheet";
+      link.href = url;
+      document.head.appendChild(link);
+      families.forEach((f) => FONT_LOAD_CACHE.add(f));
+    }
+  }
+
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {options.map((o) => {
+        const active = value === o.value;
+        const font = o.fontFamily ?? "system-ui";
+        return (
+          <button
+            key={o.value}
+            type="button"
+            onClick={() => onChange(o.value)}
+            className={`flex flex-col rounded-xl border-2 p-4 text-left transition-all ${
+              active ? "border-indigo-600 bg-indigo-50 shadow-md shadow-indigo-100" : "border-slate-200 bg-white hover:border-slate-300"
+            }`}
+          >
+            <span
+              style={{ fontFamily: font, lineHeight: 1.2 }}
+              className="mb-2 text-2xl font-bold text-slate-900"
+            >
+              Aa
+            </span>
+            <span
+              style={{ fontFamily: font }}
+              className="mb-3 text-sm text-slate-700"
+            >
+              The quick brown fox jumps over the lazy dog.
+            </span>
+            <span className={`text-xs font-semibold uppercase tracking-wider ${active ? "text-indigo-600" : "text-slate-500"}`}>
+              {o.label}
+            </span>
+            {o.description && (
+              <span className="mt-0.5 text-xs text-slate-400">{o.description}</span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

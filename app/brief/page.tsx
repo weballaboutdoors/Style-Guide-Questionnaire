@@ -15,6 +15,103 @@ function parseSections(text: string): { title: string; body: string }[] {
   });
 }
 
+/** Extract all unique hex codes from the full completion */
+function extractAllHex(text: string): string[] {
+  return [...new Set(text.match(/#[0-9A-Fa-f]{6}/gi) ?? [])].slice(0, 8);
+}
+
+/** Extract font names mentioned in the typography section */
+function extractFonts(text: string): { heading: string | null; body: string | null } {
+  const section = text.match(/=== TYPOGRAPHY[^\n]*\n([\s\S]*?)(?===|$)/i)?.[1] ?? "";
+  const headingMatch = section.match(/[Hh]eading\s+font[^:]*:\s*([A-Z][^,\n–—]+)/);
+  const bodyMatch = section.match(/[Bb]ody\s+font[^:]*:\s*([A-Z][^,\n–—]+)/);
+  const clean = (s: string | undefined) =>
+    s?.replace(/[^a-zA-Z0-9 ]/g, "").trim().split(/\s{2,}/)[0] ?? null;
+  return { heading: clean(headingMatch?.[1]), body: clean(bodyMatch?.[1]) };
+}
+
+/** Visual Direction Board shown once the brief is complete */
+function DirectionBoard({ completion }: { completion: string }) {
+  const hexes = extractAllHex(completion);
+  const fonts = extractFonts(completion);
+  const fontFamilies = [fonts.heading, fonts.body].filter(Boolean) as string[];
+
+  // Load recommended fonts from Google Fonts
+  useEffect(() => {
+    if (!fontFamilies.length) return;
+    const url =
+      "https://fonts.googleapis.com/css2?family=" +
+      fontFamilies.map((f) => f.trim().replace(/ /g, "+") + ":wght@400;700").join("&family=") +
+      "&display=swap";
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = url;
+    document.head.appendChild(link);
+    return () => { try { document.head.removeChild(link); } catch { /* ignore */ } };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [completion]);
+
+  if (!hexes.length && !fontFamilies.length) return null;
+
+  return (
+    <div className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 px-6 py-4">
+        <h2 className="text-sm font-bold uppercase tracking-widest text-indigo-600">Visual Direction Board</h2>
+        <p className="mt-0.5 text-xs text-slate-500">Extracted from your AI brief — share with your designer</p>
+      </div>
+
+      <div className="grid divide-y divide-slate-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        {/* Color palette strip */}
+        {hexes.length > 0 && (
+          <div className="p-5">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Color Palette</p>
+            {/* Full-width palette bar */}
+            <div className="mb-3 flex h-12 overflow-hidden rounded-lg shadow-sm">
+              {hexes.map((hex) => (
+                <div key={hex} style={{ flex: 1, background: hex }} title={hex} />
+              ))}
+            </div>
+            {/* Individual swatches with codes */}
+            <div className="flex flex-wrap gap-2">
+              {hexes.map((hex) => (
+                <div key={hex} className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2 py-1">
+                  <span className="h-3 w-3 rounded-full border border-white shadow-sm" style={{ background: hex }} />
+                  <code className="text-xs text-slate-600">{hex.toLowerCase()}</code>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Typography preview */}
+        {fontFamilies.length > 0 && (
+          <div className="p-5">
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-500">Typography</p>
+            <div className="space-y-3">
+              {fonts.heading && (
+                <div>
+                  <p className="mb-0.5 text-xs text-slate-400">Heading — {fonts.heading}</p>
+                  <p style={{ fontFamily: fonts.heading }} className="text-2xl font-bold leading-tight text-slate-900">
+                    The Brand Story
+                  </p>
+                </div>
+              )}
+              {fonts.body && (
+                <div>
+                  <p className="mb-0.5 text-xs text-slate-400">Body — {fonts.body}</p>
+                  <p style={{ fontFamily: fonts.body }} className="text-sm leading-relaxed text-slate-600">
+                    Clear, confident communication that builds trust with every visitor who lands on your site.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** Inline color swatch — splits on hex codes and renders chips */
 function ColorLine({ text }: { text: string }) {
   const parts = text.split(/(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})/g);
@@ -267,6 +364,7 @@ export default function BriefPage() {
           {/* Rendered sections */}
           {sections.length > 0 && (
             <div className="space-y-4">
+              {isDone && <DirectionBoard completion={completion} />}
               {sections.map((s, i) => (
                 <BriefSection key={i} title={s.title} body={s.body} index={i} />
               ))}
