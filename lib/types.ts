@@ -7,9 +7,11 @@ export type QuestionType =
   | "rank"
   | "color"
   | "url"
-  | "image-choice"    // Visual card grid with CSS-rendered style mockups
-  | "palette-choice"  // Curated color palette selector
-  | "font-choice";    // Live Google Fonts preview cards
+  | "image-choice"      // Visual card grid with CSS-rendered style mockups
+  | "palette-choice"   // Curated color palette selector
+  | "font-choice"      // Live Google Fonts preview cards
+  | "personality-pair" // Two visual cards — user picks the one that fits
+  | "palette-generator"; // Coolors-style generator: spacebar to reroll, lock favorites
 
 export interface Option {
   value: string;
@@ -27,8 +29,10 @@ export interface Question {
   help?: string;
   type: QuestionType;
   required?: boolean;
-  /** for single / multi / rank */
+  /** for single / multi / rank / image-choice */
   options?: Option[];
+  /** for image-choice: allow selecting multiple options */
+  multi?: boolean;
   /** for slider: bipolar labels */
   leftLabel?: string;
   rightLabel?: string;
@@ -49,7 +53,7 @@ export interface Section {
 }
 
 export interface PartMeta {
-  id: "questionnaire" | "workshop" | "brief";
+  id: "questionnaire" | "brief";
   title: string;
   subtitle: string;
 }

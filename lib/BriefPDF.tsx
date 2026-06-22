@@ -10,7 +10,7 @@ import {
 const FONT = "Helvetica";
 const FONT_BOLD = "Helvetica-Bold";
 
-const INDIGO = "#4f46e5";
+const ACCENT = "#005c5c"; // Seattle Mariners Northwest Green
 const SLATE_900 = "#0f172a";
 const SLATE_700 = "#334155";
 const SLATE_500 = "#64748b";
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   // ── Cover ─────────────────────────────────────────────────────────────────
   coverPage: {
     fontFamily: FONT,
-    backgroundColor: INDIGO,
+    backgroundColor: ACCENT,
     padding: 60,
     flexDirection: "column",
     justifyContent: "space-between",
@@ -122,7 +122,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
     borderLeftWidth: 3,
-    borderLeftColor: INDIGO,
+    borderLeftColor: ACCENT,
     borderLeftStyle: "solid",
   },
   sectionHeader: {
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     width: 19,
     height: 19,
     borderRadius: 10,
-    backgroundColor: INDIGO,
+    backgroundColor: ACCENT,
     justifyContent: "center",
     alignItems: "center",
     marginRight: 8,
@@ -143,7 +143,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontFamily: FONT_BOLD,
     fontSize: 9,
-    color: INDIGO,
+    color: ACCENT,
     textTransform: "uppercase",
     letterSpacing: 1.2,
     flex: 1,

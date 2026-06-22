@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { appendLocalBackup } from "@/lib/storage";
+import { insertSubmission, isDbConfigured } from "@/lib/db";
 import { SubmissionPayload } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -44,57 +45,44 @@ export async function POST(req: NextRequest) {
     payload.submissionId ||
     `${payload.part}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-  // 1) Best-effort local backup (dev only; ephemeral on serverless).
+  // Best-effort local backup (dev only; ephemeral on serverless).
   await appendLocalBackup(payload);
 
-  // 2) Forward to Google Sheets webhook (the real source of truth).
-  const webhook = process.env.SHEETS_WEBHOOK_URL;
-  if (!webhook) {
+  // Primary source of truth: Neon Postgres (readable via the /responses page).
+  if (!isDbConfigured()) {
     return NextResponse.json(
-      { ok: false, error: "SHEETS_WEBHOOK_URL not configured" },
+      { ok: false, error: "DATABASE_URL not configured" },
       { status: 500 },
     );
   }
 
   try {
-    const res = await fetch(webhook, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        secret: process.env.SHEETS_SHARED_SECRET || undefined,
-        data: flatten(payload),
-      }),
-      // Apps Script issues a redirect to a googleusercontent.com URL; follow it.
-      redirect: "follow",
-    });
-
-    const text = await res.text();
-    let parsed: { ok?: boolean } | null = null;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
-      /* Apps Script returns HTML when doPost is missing / not redeployed */
-    }
-
-    // Real success requires HTTP 200 AND the script's own { ok: true }.
-    const succeeded = res.ok && parsed?.ok === true;
-    if (!succeeded) {
-      return NextResponse.json(
-        {
-          ok: false,
-          error: "sheets_error",
-          status: res.status,
-          detail: parsed ?? text.slice(0, 400),
-        },
-        { status: 502 },
-      );
-    }
-
-    return NextResponse.json({ ok: true, submissionId: payload.submissionId });
+    await insertSubmission(payload);
   } catch (err) {
     return NextResponse.json(
-      { ok: false, error: "sheets_request_failed", detail: String(err) },
+      { ok: false, error: "db_write_failed", detail: String(err) },
       { status: 502 },
     );
   }
+
+  // Optional: also forward to the Google Sheets webhook if still configured.
+  // This is best-effort and never fails the request.
+  const webhook = process.env.SHEETS_WEBHOOK_URL;
+  if (webhook) {
+    try {
+      await fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          secret: process.env.SHEETS_SHARED_SECRET || undefined,
+          data: flatten(payload),
+        }),
+        redirect: "follow",
+      });
+    } catch {
+      /* Sheets mirror is optional; ignore failures. */
+    }
+  }
+
+  return NextResponse.json({ ok: true, submissionId: payload.submissionId });
 }

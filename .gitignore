@@ -16,6 +16,9 @@
 # local response backups (dev only)
 /data
 
+# generated Cursor prompt downloads
+cursor-style-guide-prompt*.md
+
 # next.js
 /.next/
 /out/

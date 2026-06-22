@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Answers, Section, SubmissionPayload } from "@/lib/types";
 import { Confidence, Field } from "./Fields";
+import LivePreview from "./LivePreview";
 
 interface WizardProps {
   part: SubmissionPayload["part"];
@@ -121,7 +122,7 @@ export default function Wizard({ part, title, subtitle, sections, nextHref, next
 
   if (status === "done") {
     return (
-      <div className="mx-auto max-w-2xl py-20 text-center">
+      <div className="mx-auto max-w-5xl py-20 text-center">
         <div className="mb-4 text-5xl">✅</div>
         <h1 className="text-2xl font-bold text-slate-900">Responses recorded</h1>
         <p className="mt-2 text-slate-600">
@@ -142,13 +143,15 @@ export default function Wizard({ part, title, subtitle, sections, nextHref, next
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-10">
+    <div className="mx-auto max-w-7xl px-6 py-10 lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-10">
+      {/* LEFT: form column */}
+      <div>
       {/* Header + progress */}
       <div className="mb-8">
         <p className="text-sm font-semibold uppercase tracking-wide text-indigo-600">{title}</p>
         <p className="text-sm text-slate-500">{subtitle}</p>
         <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-200">
-          <div className="h-full bg-indigo-600 transition-all" style={{ width: `${Math.max(progress, 4)}%` }} />
+          <div className="h-full bg-gradient-to-r from-indigo-700 via-indigo-600 to-spray-400 transition-all" style={{ width: `${Math.max(progress, 4)}%` }} />
         </div>
         <p className="mt-1 text-right text-xs text-slate-400">
           Step {step + 1} of {totalSteps}
@@ -156,7 +159,7 @@ export default function Wizard({ part, title, subtitle, sections, nextHref, next
       </div>
 
       {isIntro ? (
-        <div className="space-y-6">
+        <div className="max-w-xl space-y-6">
           <div>
             <h2 className="text-2xl font-bold text-slate-900">Before we begin</h2>
             <p className="mt-1 text-slate-600">Tell us who&apos;s completing this so we can attribute the responses.</p>
@@ -179,17 +182,22 @@ export default function Wizard({ part, title, subtitle, sections, nextHref, next
           <div>
             <h2 className="text-2xl font-bold text-slate-900">{section.title}</h2>
             {section.description && <p className="mt-1 text-slate-600">{section.description}</p>}
-            <div className="mt-6 space-y-8">
-              {section.questions.map((q) => (
-                <div key={q.id}>
-                  <label className="label">
-                    {q.label}
-                    {q.required && <span className="text-rose-500"> *</span>}
-                  </label>
-                  {q.help && <p className="mb-2 text-sm text-slate-500">{q.help}</p>}
-                  <Field question={q} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} />
-                </div>
-              ))}
+            <div className="mt-6 space-y-10">
+              {section.questions.map((q) => {
+                const isWide = ["image-choice", "palette-choice", "font-choice", "personality-pair", "palette-generator"].includes(q.type);
+                return (
+                  <div key={q.id}>
+                    <label className="label">
+                      {q.label}
+                      {q.required && <span className="text-rose-500"> *</span>}
+                    </label>
+                    {q.help && <p className="mb-2 text-sm text-slate-500">{q.help}</p>}
+                    <div className={isWide ? "" : "max-w-2xl"}>
+                      <Field question={q} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
             {section.includeConfidence && (
               <Confidence value={answers[`confidence_${section.id}`] as string} onChange={(v) => setAnswer(`confidence_${section.id}`, v)} />
@@ -224,6 +232,14 @@ export default function Wizard({ part, title, subtitle, sections, nextHref, next
           Something went wrong: {errorMsg}
         </p>
       )}
+      </div>
+
+      {/* RIGHT: live preview (desktop only) */}
+      <div className="mt-10 hidden lg:mt-0 lg:block">
+        <div className="sticky top-8">
+          <LivePreview answers={answers} company={respondent.company} />
+        </div>
+      </div>
     </div>
   );
 }
