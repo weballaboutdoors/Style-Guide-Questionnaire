@@ -169,12 +169,8 @@ export default function Wizard({ part, title, subtitle, sections, nextHref, next
             <input className="input" value={respondent.respondentName} onChange={(e) => setRespondent({ ...respondent, respondentName: e.target.value })} />
           </label>
           <label className="block">
-            <span className="label">Your role / title</span>
-            <input className="input" placeholder="e.g. Owner, GM, Marketing Director" value={respondent.respondentRole} onChange={(e) => setRespondent({ ...respondent, respondentRole: e.target.value })} />
-          </label>
-          <label className="block">
-            <span className="label">Company</span>
-            <input className="input" value={respondent.company} onChange={(e) => setRespondent({ ...respondent, company: e.target.value })} />
+            <span className="label">Name of website this questionnaire is for</span>
+            <input className="input" placeholder="e.g. weballaboutdoors.com" value={respondent.company} onChange={(e) => setRespondent({ ...respondent, company: e.target.value })} />
           </label>
         </div>
       ) : (

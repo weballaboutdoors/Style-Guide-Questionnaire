@@ -5,7 +5,7 @@ const parts = [
     href: "/questionnaire",
     step: "Part 1",
     title: "Executive Questionnaire",
-    desc: "Owners & GMs answer a guided discovery covering goals, brand personality, visual style, color, typography, and creative vision.",
+    desc: "A guided discovery covering goals, brand personality, visual style, color, typography, and creative vision.",
     time: "~15–20 min",
   },
   {
