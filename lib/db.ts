@@ -164,6 +164,13 @@ export async function saveBriefArtifacts(
   await db.update(submissions).set(set).where(eq(submissions.id, id));
 }
 
+/** Permanently delete a submission by id. */
+export async function deleteSubmission(id: string): Promise<void> {
+  await ensureSchema();
+  const db = getDb();
+  await db.delete(submissions).where(eq(submissions.id, id));
+}
+
 /** Fetch a single submission by id. */
 export async function getSubmission(id: string): Promise<SubmissionRow | null> {
   await ensureSchema();

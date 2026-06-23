@@ -2,26 +2,7 @@
 
 import { useEffect } from "react";
 import { Answers } from "@/lib/types";
-
-/** Palette directions mirror lib/questions.ts color_palette_direction options. */
-export const PALETTE_DIRECTIONS: Record<string, string[]> = {
-  navy_gold: ["#1e3a5f", "#2d5a8e", "#b8860b", "#f5f0e8"],
-  slate_white: ["#1e293b", "#334155", "#64748b", "#f8fafc"],
-  charcoal_violet: ["#0f172a", "#4f46e5", "#818cf8", "#e0e7ff"],
-  forest_cream: ["#14532d", "#166534", "#d4a843", "#fdfcf7"],
-  industrial_orange: ["#1c1917", "#292524", "#ea580c", "#fed7aa"],
-  royal_silver: ["#1d4ed8", "#3b82f6", "#94a3b8", "#f1f5f9"],
-};
-
-/** type_category options -> Google Font family. */
-export const TYPE_FONTS: Record<string, string> = {
-  modern_corporate: "Inter",
-  industrial: "Barlow Condensed",
-  luxury: "Playfair Display",
-  technical: "IBM Plex Sans",
-  traditional: "Merriweather",
-  friendly: "Nunito",
-};
+import { paletteColors, fontFamilyFor } from "@/lib/generate";
 
 /** design_styles[0] -> corner radius character of the mock. */
 export const STYLE_RADIUS: Record<string, number> = {
@@ -118,9 +99,24 @@ function deriveDensity(answers: Answers): Density {
   return "balanced";
 }
 
+/** Convert an arbitrary color list to role-ordered [bg, nav, button, text, accent]. */
+function legacyToRoles(colors: string[]): string[] {
+  const sorted = [...colors].sort((a, b) => lum(a) - lum(b));
+  const darkest = sorted[0];
+  const lightest = sorted[sorted.length - 1];
+  const remaining = colors.filter((c) => c !== darkest && c !== lightest);
+  const accent =
+    colors[2] && colors[2] !== darkest && colors[2] !== lightest
+      ? colors[2]
+      : [...remaining].sort((a, b) => sat(b) - sat(a))[0] ?? colors[2] ?? darkest;
+  const pageBg = lum(lightest) > 0.7 ? lightest : "#ffffff";
+  const text = lum(pageBg) > 0.6 ? "#1f2937" : "#e5e7eb";
+  return [pageBg, darkest, accent, text, accent];
+}
+
 export function deriveTheme(answers: Answers): Theme {
   const fontKey = asArray(answers.type_category)[0];
-  const family = fontKey ? TYPE_FONTS[fontKey] : undefined;
+  const family = fontKey ? fontFamilyFor(fontKey) : undefined;
   const styleKey = asArray(answers.design_styles)[0];
   const radius = styleKey && styleKey in STYLE_RADIUS ? STYLE_RADIUS[styleKey] : 8;
   const density = deriveDensity(answers);
@@ -136,58 +132,45 @@ export function deriveTheme(answers: Answers): Theme {
     hasFont: !!family,
   };
 
-  // Role-based mapping when the custom palette is set (each slot = a website element).
+  // Resolve role-ordered colors [bg, nav, button, text, accent] from the answers.
+  // Priority: the custom palette generator, then the selected generated palette
+  // direction, then a neutral default.
+  let roleColors: string[] | null = null;
+  let hasColor = false;
+
   const custom = asArray(answers.custom_palette).filter((c) => /^#[0-9A-Fa-f]{6}$/.test(c));
   if (custom.length >= 5) {
-    const [bg, nav, button, text, accent] = custom;
-    return {
-      pageBg: bg,
-      navBg: nav,
-      navText: readableOn(nav),
-      button,
-      buttonText: readableOn(button),
-      text,
-      accent,
-      heroText: safeText(text, bg),
-      imageFrom: moodGrad?.[0] ?? accent,
-      imageTo: moodGrad?.[1] ?? nav,
-      hasColor: true,
-      ...fontFields,
-    };
+    roleColors = custom.slice(0, 5);
+    hasColor = true;
+  } else {
+    const dir = asArray(answers.color_palette_direction)[0];
+    const dirColors = dir ? paletteColors(answers, dir) : null;
+    if (dirColors && dirColors.length >= 5) {
+      roleColors = dirColors.slice(0, 5); // already role-ordered (generated palettes)
+      hasColor = true;
+    } else if (dirColors && dirColors.length) {
+      roleColors = legacyToRoles(dirColors); // legacy 4-color curated palette
+      hasColor = true;
+    }
   }
 
-  // Fallback: a curated palette direction (4 colors) or default — derive roles heuristically.
-  let colors = asArray(answers.color_palette_direction).map((d) => PALETTE_DIRECTIONS[d]).find(Boolean) ?? [];
-  let hasColor = colors.length > 0;
-  if (!colors.length) {
-    colors = ["#0f172a", "#334155", "#6366f1", "#e2e8f0"];
+  if (!roleColors) {
+    roleColors = legacyToRoles(["#0f172a", "#334155", "#6366f1", "#e2e8f0"]);
     hasColor = false;
   }
-  const sorted = [...colors].sort((a, b) => lum(a) - lum(b));
-  const darkest = sorted[0];
-  const lightest = sorted[sorted.length - 1];
-  // Curated palettes are authored [dark, mid, accent, light]; the designed
-  // accent lives at index 2. Use it when it isn't already the nav (darkest) or
-  // background (lightest); otherwise fall back to the most saturated remaining color.
-  const remaining = colors.filter((c) => c !== darkest && c !== lightest);
-  const accent =
-    colors[2] && colors[2] !== darkest && colors[2] !== lightest
-      ? colors[2]
-      : [...remaining].sort((a, b) => sat(b) - sat(a))[0] ?? colors[2] ?? darkest;
-  const pageBg = lum(lightest) > 0.7 ? lightest : "#ffffff";
-  const pageLight = lum(pageBg) > 0.6;
-  const text = pageLight ? "#1f2937" : "#e5e7eb";
+
+  const [bg, nav, button, text, accent] = roleColors;
   return {
-    pageBg,
-    navBg: darkest,
-    navText: readableOn(darkest),
-    button: accent,
-    buttonText: readableOn(accent),
+    pageBg: bg,
+    navBg: nav,
+    navText: readableOn(nav),
+    button,
+    buttonText: readableOn(button),
     text,
     accent,
-    heroText: text,
+    heroText: safeText(text, bg),
     imageFrom: moodGrad?.[0] ?? accent,
-    imageTo: moodGrad?.[1] ?? darkest,
+    imageTo: moodGrad?.[1] ?? nav,
     hasColor,
     ...fontFields,
   };

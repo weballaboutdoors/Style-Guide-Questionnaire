@@ -13,7 +13,7 @@ IMPORTANT RULES:
 - Include actual hex color codes, specific Google Font names, and concrete UI descriptions.
 - Tailor every recommendation directly to the answers given. Reference them explicitly.
 - Do not pad the output. Every sentence must be useful to a designer or developer.
-- Never use em dashes (—) or en dashes (–) anywhere in the output. Use commas, periods, colons, or parentheses instead.
+- Never use em dashes or en dashes anywhere in the output. Use commas, periods, colons, parentheses, or standard hyphens instead.
 - Format using the EXACT section headers below, each preceded by three equals signs (===).
 
 OUTPUT FORMAT (use these exact section headers, in this order):
@@ -72,5 +72,10 @@ ${Object.entries(answers)
 
 Generate the full brief now.`;
 
-  return { system, prompt };
+  // Defensive: Anthropic returns an internal error when the request payload
+  // contains literal em dash / en dash characters, so strip them everywhere
+  // (prompt instructions and the respondent's own answers) before sending.
+  const stripDashes = (s: string) => s.replace(/[\u2012\u2013\u2014\u2015]/g, "-");
+
+  return { system: stripDashes(system), prompt: stripDashes(prompt) };
 }

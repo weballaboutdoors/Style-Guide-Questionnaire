@@ -1,7 +1,8 @@
 "use client";
 
 import { Answers } from "@/lib/types";
-import { TYPE_FONTS, asArray, deriveTheme, lum, readableOn, useGoogleFont } from "@/lib/theme";
+import { asArray, deriveTheme, lum, readableOn, useGoogleFont } from "@/lib/theme";
+import { fontFamilyFor } from "@/lib/generate";
 
 export default function LivePreview({
   answers,
@@ -15,7 +16,7 @@ export default function LivePreview({
   note?: string;
 }) {
   const theme = deriveTheme(answers);
-  const family = TYPE_FONTS[asArray(answers.type_category)[0]];
+  const family = fontFamilyFor(asArray(answers.type_category)[0] ?? "");
   useGoogleFont(family);
 
   // Card surface: a subtle tint over the page background.

@@ -11,20 +11,35 @@ and produces a ready-to-paste **Cursor implementation prompt** plus downloadable
 1. **Part 1: Executive Questionnaire** (`/questionnaire`)
    10 design-focused sections covering business goals, audience, brand personality, industry
    positioning, visual style, color, typography, inspiration, tone/voice, and executive vision.
-   It is heavily visual: image-choice style cards, a curated palette picker, a Coolors-style
-   palette generator, live Google-Font previews, and clickable personality pairs. A sticky
-   **Live Preview** renders a mini website that updates as answers are chosen.
+   It is heavily visual: image-choice style cards, live Google-Font previews, and clickable
+   personality pairs. A sticky **Live Preview** renders a mini website that updates as answers
+   are chosen.
+
+   **Answer-driven color and type.** The color palettes and font shortlist are *generated from
+   the respondent's own earlier answers* (brand personality, design styles, photography mood,
+   type scale), not picked from a fixed list. The palette-choice cards, the Coolors-style
+   "build your own" generator, and the font cards all reflect the brand profile derived so far.
+   Generation is deterministic, so any selection resolves back to the same colors/font anywhere
+   downstream (Live Preview, brief, mockups, responses). See `lib/generate.ts`.
 
 2. **Part 2: AI Style Guide & Creative Brief** (`/brief`)
    Streams a structured brief from Anthropic Claude, then renders:
-   - a **Visual Direction Board** (extracted palette swatches + typography samples),
+   - a **Visual Direction Board** (palette swatches + typography samples),
    - the full brief in clean sections,
    - **Download PDF** of the brief,
    - **Cursor Prompt** download (`.md` with design tokens, Tailwind config, and page specs),
    - **Page Mockups** (Home / Category / Product) themed from the answers with placeholder copy.
 
+   When a brief finishes generating, the full brief text and the Cursor prompt are **saved back
+   to that submission** (via `/api/brief/save`) so they appear on the Responses page.
+
 A separate **Responses** page (`/responses`) lists every submission in a readable, labeled format
-(slugs translated to real question text, multi-selects as chips, palettes as swatches).
+(slugs translated to real question text, multi-selects as chips, palettes as swatches). Each
+response also shows:
+- a **"Direction at a glance"** board (typography specimen, color roles, and a mini website
+  preview rebuilt from that submission),
+- the saved **Cursor prompt** with copy / download / preview controls (when generated),
+- a **Delete response** button (with an inline confirm) that permanently removes the row.
 
 ## Tech stack
 
@@ -46,6 +61,8 @@ A separate **Responses** page (`/responses`) lists every submission in a readabl
 | `/responses` | dynamic | Readable list of all submissions (reads Postgres) |
 | `/api/submit` | function | Persists a submission to Neon (+ optional Sheets mirror) |
 | `/api/brief` | function | Streams the AI style guide from Anthropic |
+| `/api/brief/save` | function | Saves the generated brief + Cursor prompt onto a submission |
+| `/api/responses/delete` | function | Permanently deletes a submission |
 | `/api/pdf` | function | Renders the brief to a downloadable PDF |
 
 ## Project structure
@@ -57,20 +74,26 @@ app/
   questionnaire/page.tsx  Part 1 entry (renders Wizard)
   brief/page.tsx          Part 2: AI brief, Direction Board, mockups, downloads
   responses/page.tsx      Readable submissions list (server component, reads DB)
-  api/submit/route.ts     Write submission -> Neon (+ best-effort Sheets mirror)
-  api/brief/route.ts      Stream brief from Anthropic
-  api/pdf/route.ts        Render brief PDF
+  api/submit/route.ts          Write submission -> Neon (+ best-effort Sheets mirror)
+  api/brief/route.ts           Stream brief from Anthropic
+  api/brief/save/route.ts      Save brief + Cursor prompt onto a submission
+  api/responses/delete/route.ts Permanently delete a submission
+  api/pdf/route.ts             Render brief PDF
 components/
   Wizard.tsx              Multi-step form, progress, localStorage, two-column layout
   Fields.tsx              All question field types + visual mockups/specimens
   LivePreview.tsx         Sticky mini-site preview driven by answers
+  ResponseSummary.tsx     Per-response "Direction at a glance" board (reuses the theme engine)
+  PromptBlock.tsx         Saved Cursor prompt viewer (copy / download / preview)
+  DeleteResponseButton.tsx Inline-confirm permanent delete for a response
   PageMockups.tsx         Home/Category/Product full-page mockups + spec for the prompt
   HeaderActions.tsx       Context to inject page actions into the global nav
 lib/
   questions.ts            Part 1 content (data-driven; edit here to change the questionnaire)
   types.ts                Shared TypeScript types
+  generate.ts             Answer-driven palette + font generation (deterministic)
   theme.ts                Derives colors/font/radius/density from answers (shared engine)
-  briefPrompt.ts          System + user prompt for the AI brief
+  briefPrompt.ts          System + user prompt for the AI brief (+ dash sanitizer)
   BriefPDF.tsx            React-PDF document for the brief
   schema.ts               Drizzle table definition (submissions)
   db.ts                   Drizzle client + queries + "pim" guardrail
@@ -85,8 +108,10 @@ drizzle.config.ts         drizzle-kit config (schema/migrations)
 basis (a Sheets failure never blocks the submission). A local copy is written to
 `data/responses.json` for dev convenience only (ephemeral on Vercel).
 
-The `submissions` table is created automatically on first use (`CREATE TABLE IF NOT EXISTS`), so
-no migration step is strictly required, but `drizzle-kit` is available for managed schema changes.
+The `submissions` table is created automatically on first use (`CREATE TABLE IF NOT EXISTS`), and
+the `brief` / `cursor_prompt` columns are added idempotently (`ALTER TABLE ... ADD COLUMN IF NOT
+EXISTS`), so no migration step is strictly required, but `drizzle-kit` is available for managed
+schema changes.
 
 ### Schema (`submissions`)
 
@@ -95,9 +120,11 @@ no migration step is strictly required, but `drizzle-kit` is available for manag
 | `id` | text (PK) | submission id |
 | `part` | text | `questionnaire` |
 | `respondent_name` | text | |
-| `respondent_role` | text | |
-| `company` | text | |
+| `respondent_role` | text | (collected on older submissions; intro card now asks name + website) |
+| `company` | text | the website the questionnaire is for |
 | `answers` | jsonb | full answers object |
+| `brief` | text | saved AI brief text (filled when the brief is generated) |
+| `cursor_prompt` | text | saved Cursor implementation prompt (markdown) |
 | `created_at` | timestamptz | defaults to `now()` |
 
 > **Safety guardrail:** `lib/db.ts` refuses to connect if `DATABASE_URL` points at a database
@@ -145,12 +172,24 @@ Supported question types live in `lib/types.ts` (`QuestionType`): `text`, `texta
 `multi`, `url`, `image-choice`, `palette-choice`, `font-choice`, `personality-pair`,
 `palette-generator`.
 
-## Theming
+## Generation & theming
 
-`lib/theme.ts` is the shared engine that derives a theme (page/nav/button/text/accent colors,
-font family, corner radius, layout density, and imagery mood) from the answers. It powers both
-the Live Preview and the Page Mockups, and the same role mapping is described in the Cursor prompt.
-App-wide colors are themed via Tailwind `@theme` overrides in `app/globals.css`.
+`lib/generate.ts` turns the respondent's answers into a brand profile (hue, saturation, contrast)
+and produces the custom **color palettes** (role-ordered: background, nav, button, text, accent)
+and the **font shortlist** offered in Part 1. It is deterministic and exposes resolvers
+(`paletteColors`, `paletteLabel`, `fontFamilyFor`, `fontLabelFor`) plus `randomThemedPalette` for
+the interactive generator, with legacy fallbacks so older saved submissions still resolve.
+
+`lib/theme.ts` is the shared engine that derives a full theme (page/nav/button/text/accent colors,
+font family, corner radius, layout density, imagery mood) from the answers, resolving the selected
+generated palette/font. It powers the Live Preview, the per-response Direction board, and the Page
+Mockups, and the same role mapping is described in the Cursor prompt. App-wide chrome colors are
+themed via Tailwind `@theme` overrides in `app/globals.css` (a 1990s Seattle Mariners palette:
+Northwest teal + navy mapped onto the `indigo`/`violet` scales).
+
+> **AI note:** Anthropic returns an internal error when a request payload contains literal em/en
+> dash characters, so `lib/briefPrompt.ts` strips them from the system prompt and the answers
+> before sending, and `/api/brief` caps output at 8k tokens.
 
 ## Deploy to Vercel
 

@@ -4,6 +4,8 @@ import { questionnaireSections } from "@/lib/questions";
 import { Answers, Option, Question } from "@/lib/types";
 import ResponseSummary from "@/components/ResponseSummary";
 import PromptBlock from "@/components/PromptBlock";
+import DeleteResponseButton from "@/components/DeleteResponseButton";
+import { paletteColors, paletteLabel, fontFamilyFor, fontLabelFor } from "@/lib/generate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -58,7 +60,7 @@ function Chips({ items }: { items: string[] }) {
 }
 
 /** Render a single answer value based on its question type. */
-function AnswerValue({ q, value }: { q: QMeta | undefined; value: unknown }) {
+function AnswerValue({ q, value, answers }: { q: QMeta | undefined; value: unknown; answers: Answers }) {
   // Custom palette / color picker: array of hex codes -> swatches.
   if (isHexArray(value)) {
     return (
@@ -70,17 +72,17 @@ function AnswerValue({ q, value }: { q: QMeta | undefined; value: unknown }) {
     );
   }
 
-  // Curated palette choice: values map to options that carry color arrays.
+  // Palette choice: values resolve to answer-generated palettes (with legacy fallback).
   if (q?.type === "palette-choice" && Array.isArray(value)) {
     return (
       <div className="space-y-2">
         {value.map((val, i) => {
-          const opt = q.options?.find((o) => o.value === val);
+          const colors = paletteColors(answers, String(val)) ?? q.options?.find((o) => o.value === val)?.colors ?? [];
           return (
             <div key={i} className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-medium text-slate-700">{opt?.label ?? String(val)}</span>
+              <span className="text-sm font-medium text-slate-700">{paletteLabel(answers, String(val))}</span>
               <div className="flex gap-1">
-                {(opt?.colors ?? []).map((hex) => (
+                {colors.map((hex) => (
                   <span key={hex} className="h-5 w-5 rounded border border-slate-200" style={{ background: hex }} title={hex} />
                 ))}
               </div>
@@ -115,18 +117,21 @@ function AnswerValue({ q, value }: { q: QMeta | undefined; value: unknown }) {
   const str = String(value ?? "").trim();
   if (!str) return <span className="text-slate-400">Not provided</span>;
 
+  // Font choice: resolve to the answer-generated font family.
+  if (q?.type === "font-choice") {
+    const fam = fontFamilyFor(str);
+    const label = fontLabelFor(answers, str);
+    return (
+      <span className="text-sm text-slate-700">
+        {label}
+        {fam && fam !== label ? <span className="text-slate-400"> ({fam})</span> : null}
+      </span>
+    );
+  }
+
   // Single option value -> its label.
   if (q?.options) {
     const label = optionLabel(q.options, str);
-    if (q.type === "font-choice") {
-      const opt = q.options.find((o) => o.value === str);
-      return (
-        <span className="text-sm text-slate-700">
-          {label}
-          {opt?.fontFamily ? <span className="text-slate-400"> ({opt.fontFamily})</span> : null}
-        </span>
-      );
-    }
     return <span className="text-sm font-medium text-slate-700">{label}</span>;
   }
 
@@ -226,7 +231,7 @@ function SubmissionCard({ row }: { row: SubmissionRow }) {
                 <div key={id} className="grid gap-1 sm:grid-cols-[minmax(0,260px)_1fr] sm:gap-4">
                   <dt className="text-sm font-medium text-slate-500">{q?.label ?? prettifyKey(id)}</dt>
                   <dd>
-                    <AnswerValue q={q} value={value} />
+                    <AnswerValue q={q} value={value} answers={answers as Answers} />
                   </dd>
                 </div>
               ))}
@@ -234,6 +239,10 @@ function SubmissionCard({ row }: { row: SubmissionRow }) {
           </section>
         ))}
       </div>
+
+      <footer className="flex items-center justify-end border-t border-slate-100 bg-slate-50/50 px-6 py-4">
+        <DeleteResponseButton id={row.id} name={row.respondent_name || undefined} />
+      </footer>
     </article>
   );
 }
@@ -252,7 +261,7 @@ export default async function ResponsesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-6 pb-24 pt-14">
+    <div className="mx-auto max-w-7xl px-6 pb-24 pt-14">
       <header className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-indigo-500">Submissions</p>

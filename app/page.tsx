@@ -21,10 +21,7 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-7xl px-6 py-16">
       <div className="max-w-5xl">
-        <span className="inline-block rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-700">
-          Pre-redesign discovery
-        </span>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight text-slate-900 sm:whitespace-nowrap sm:text-5xl">
+        <h1 className="text-4xl font-bold tracking-tight text-slate-900 sm:whitespace-nowrap sm:text-5xl">
           Website Brand &amp; Style Discovery
         </h1>
         <p className="mt-4 text-lg text-slate-600">

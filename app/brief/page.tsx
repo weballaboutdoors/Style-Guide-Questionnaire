@@ -6,32 +6,8 @@ import Link from "next/link";
 import { Answers } from "@/lib/types";
 import { useHeaderActions } from "@/components/HeaderActions";
 import { PALETTE_ROLES } from "@/components/Fields";
-import { questionnaireSections } from "@/lib/questions";
+import { paletteColors, paletteLabel, fontFamilyFor, fontLabelFor } from "@/lib/generate";
 import PageMockups, { describeMockups } from "@/components/PageMockups";
-
-/** Lookup of palette-direction slug -> { label, hex colors } from the questionnaire. */
-const PALETTE_DIR_OPTIONS: Record<string, { label: string; colors: string[] }> = (() => {
-  const map: Record<string, { label: string; colors: string[] }> = {};
-  for (const section of questionnaireSections) {
-    const q = section.questions.find((q) => q.id === "color_palette_direction");
-    if (q?.options) {
-      for (const o of q.options) map[o.value] = { label: o.label, colors: o.colors ?? [] };
-    }
-  }
-  return map;
-})();
-
-/** Lookup of type_category slug -> { label, fontFamily } from the questionnaire. */
-const TYPE_OPTIONS: Record<string, { label: string; fontFamily: string }> = (() => {
-  const map: Record<string, { label: string; fontFamily: string }> = {};
-  for (const section of questionnaireSections) {
-    const q = section.questions.find((q) => q.id === "type_category");
-    if (q?.options) {
-      for (const o of q.options) map[o.value] = { label: o.label, fontFamily: o.fontFamily ?? "" };
-    }
-  }
-  return map;
-})();
 
 function toList(v: Answers[string] | undefined): string[] {
   if (Array.isArray(v)) return v.map(String);
@@ -289,6 +265,9 @@ export default function BriefPage() {
   const [company, setCompany] = useState("");
   const [submissionId, setSubmissionId] = useState<string | null>(null);
 
+  // Hydrate from localStorage on mount. This must run in an effect (not lazy
+  // initial state) so the server and first client render match; localStorage is
+  // not available during SSR.
   useEffect(() => {
     try {
       const raw =
@@ -297,6 +276,7 @@ export default function BriefPage() {
       if (raw) {
         const saved = JSON.parse(raw);
         if (saved.answers && Object.keys(saved.answers).length > 0) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from storage
           setAnswers(saved.answers);
           setRespondentName(saved.respondent?.respondentName ?? "");
           setCompany(saved.respondent?.company ?? "");
@@ -316,13 +296,17 @@ export default function BriefPage() {
       ])
     );
 
-    // Expand chosen palette direction slugs into their actual hex codes so the AI uses them.
+    // Expand chosen palette direction into its actual role-mapped hex codes so the AI uses them.
     const dirs = toList(answers.color_palette_direction);
     if (dirs.length) {
       flat.color_palette_direction = dirs
         .map((d) => {
-          const opt = PALETTE_DIR_OPTIONS[d];
-          return opt ? `${opt.label} (${opt.colors.join(", ")})` : d;
+          const colors = paletteColors(answers, d);
+          if (!colors) return d;
+          const labelled = colors
+            .map((hex, i) => `${PALETTE_ROLES[i] ?? `Color ${i + 1}`}: ${hex}`)
+            .join(", ");
+          return `${paletteLabel(answers, d)} (${labelled})`;
         })
         .join("; ");
     }
@@ -337,9 +321,9 @@ export default function BriefPage() {
 
     // Resolve the chosen typographic style into a concrete font family so the AI honors it.
     const typeKey = toList(answers.type_category)[0];
-    if (typeKey && TYPE_OPTIONS[typeKey]) {
-      const o = TYPE_OPTIONS[typeKey];
-      flat.type_category = `${o.label} (font family: ${o.fontFamily})`;
+    if (typeKey) {
+      const fam = fontFamilyFor(typeKey);
+      if (fam) flat.type_category = `${fontLabelFor(answers, typeKey)} (font family: ${fam})`;
     }
 
     // Make sure the company name (collected on the intro step) reaches the AI and the prompt.
@@ -741,6 +725,14 @@ When building any UI component for this project:
                 <div className="flex items-center gap-2 py-2 text-sm text-slate-400">
                   <span className="h-3 w-3 animate-pulse rounded-full bg-indigo-400" />
                   Writing...
+                </div>
+              )}
+              {isDone && submissionId && savedToResponses && (
+                <div className="flex items-center gap-2 py-2 text-sm text-emerald-600">
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M20 6L9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  Saved to Responses, including the Cursor prompt.
                 </div>
               )}
             </div>

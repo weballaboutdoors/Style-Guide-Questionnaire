@@ -32,12 +32,15 @@ export default function Wizard({ part, title, subtitle, sections, nextHref, next
   const [errorMsg, setErrorMsg] = useState("");
   const [loaded, setLoaded] = useState(false);
 
-  // Restore saved progress.
+  // Restore saved progress. Hydration must run in an effect (not lazy initial
+  // state) so the SSR and first client render match; localStorage is not
+  // available during SSR.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(storageKey);
       if (raw) {
         const saved = JSON.parse(raw);
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hydration from storage
         setAnswers(saved.answers ?? {});
         setRespondent({ ...{ respondentName: "", respondentRole: "", company: "" }, ...(saved.respondent ?? {}) });
         setStep(saved.step ?? 0);
@@ -189,7 +192,7 @@ export default function Wizard({ part, title, subtitle, sections, nextHref, next
                     </label>
                     {q.help && <p className="mb-2 text-sm text-slate-500">{q.help}</p>}
                     <div className={isWide ? "" : "max-w-2xl"}>
-                      <Field question={q} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} />
+                      <Field question={q} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} answers={answers} />
                     </div>
                   </div>
                 );

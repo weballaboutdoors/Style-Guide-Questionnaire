@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Option, Question } from "@/lib/types";
+import { Answers, Option, Question } from "@/lib/types";
+import { generatePalettes, generateFonts, randomThemedPalette } from "@/lib/generate";
 
 type Value = string | string[] | number | Record<string, string>;
 
@@ -9,9 +10,11 @@ interface FieldProps {
   question: Question;
   value: Value | undefined;
   onChange: (value: Value) => void;
+  /** All current answers, used to generate palette/font options on the fly. */
+  answers?: Answers;
 }
 
-export function Field({ question, value, onChange }: FieldProps) {
+export function Field({ question, value, onChange, answers = {} }: FieldProps) {
   switch (question.type) {
     case "text":
       return (
@@ -56,7 +59,7 @@ export function Field({ question, value, onChange }: FieldProps) {
     case "color":
       return <ColorPicker value={(value as string[]) ?? []} onChange={onChange} />;
     case "palette-generator":
-      return <PaletteGenerator value={(value as string[]) ?? []} onChange={onChange} />;
+      return <PaletteGenerator value={(value as string[]) ?? []} onChange={onChange} answers={answers} />;
     case "url":
       return <UrlList count={question.count ?? 3} value={(value as string[]) ?? []} onChange={onChange} />;
     case "image-choice":
@@ -68,22 +71,37 @@ export function Field({ question, value, onChange }: FieldProps) {
           onChange={onChange}
         />
       );
-    case "palette-choice":
+    case "palette-choice": {
+      // Custom palettes generated from the brand answers, not a fixed list.
+      const paletteOptions: Option[] = generatePalettes(answers).map((p) => ({
+        value: p.value,
+        label: p.label,
+        colors: p.colors,
+      }));
       return (
         <PaletteChoiceField
-          options={question.options ?? []}
+          options={paletteOptions.length ? paletteOptions : question.options ?? []}
           value={(value as string[]) ?? []}
           onChange={onChange}
         />
       );
-    case "font-choice":
+    }
+    case "font-choice": {
+      // Font shortlist generated from the brand answers, not a fixed list.
+      const fontOptions: Option[] = generateFonts(answers).map((f) => ({
+        value: f.value,
+        label: f.label,
+        description: f.description,
+        fontFamily: f.fontFamily,
+      }));
       return (
         <FontChoiceField
-          options={question.options ?? []}
+          options={fontOptions.length ? fontOptions : question.options ?? []}
           value={value as string}
           onChange={onChange}
         />
       );
+    }
     case "personality-pair":
       return (
         <PersonalityPairField
@@ -287,19 +305,25 @@ function readableOn(hex: string): string {
   return luminance > 0.55 ? "#0f172a" : "#ffffff";
 }
 
-function PaletteGenerator({ value, onChange }: { value: string[]; onChange: (v: Value) => void }) {
+function PaletteGenerator({ value, onChange, answers = {} }: { value: string[]; onChange: (v: Value) => void; answers?: Answers }) {
   // Local display palette. We only persist to parent state once the user actually
   // interacts (generate / lock+generate / manual pick), so an untouched generator
   // never overrides a prechosen palette direction in the brief.
+  const seed = () => {
+    const themed = generatePalettes(answers)[0]?.colors;
+    return themed && themed.length === PALETTE_SIZE ? themed : randomPalette();
+  };
   const [colors, setColors] = useState<string[]>(() =>
-    value.length === PALETTE_SIZE ? value : randomPalette()
+    value.length === PALETTE_SIZE ? value : seed()
   );
   const [locked, setLocked] = useState<boolean[]>(() => Array(PALETTE_SIZE).fill(false));
   const [hovering, setHovering] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Keep local palette in sync if parent value changes (e.g. restored from storage).
+  // Keep local palette in sync if the parent value changes (e.g. restored from
+  // storage after mount). Guarded so it only mirrors a complete external value.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- mirror external (parent/storage) value
     if (value.length === PALETTE_SIZE) setColors(value);
   }, [value]);
 
@@ -309,7 +333,9 @@ function PaletteGenerator({ value, onChange }: { value: string[]; onChange: (v: 
   };
 
   const regenerate = () => {
-    commit(colors.map((c, i) => (locked[i] ? c : randomNiceColor())));
+    // Generate a fresh on-brand palette derived from the answers, keeping locks.
+    const fresh = randomThemedPalette(answers);
+    commit(colors.map((c, i) => (locked[i] ? c : fresh[i] ?? randomNiceColor())));
   };
 
   const toggleLock = (i: number) =>

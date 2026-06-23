@@ -19,6 +19,12 @@ export async function POST(req: NextRequest) {
     system,
     prompt,
     temperature: 0.7,
+    // Cap output tokens; the brief fits comfortably in ~8k and this avoids the
+    // provider defaulting to the model's full 64k ceiling.
+    maxOutputTokens: 8000,
+    onError: ({ error }) => {
+      console.error("[/api/brief] streamText error:", error);
+    },
   });
 
   return result.toTextStreamResponse();
