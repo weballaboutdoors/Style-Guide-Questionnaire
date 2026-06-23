@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useCompletion } from "@ai-sdk/react";
 import Link from "next/link";
 import { Answers } from "@/lib/types";
@@ -287,6 +287,7 @@ export default function BriefPage() {
   const [hasAnswers, setHasAnswers] = useState(false);
   const [respondentName, setRespondentName] = useState("");
   const [company, setCompany] = useState("");
+  const [submissionId, setSubmissionId] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -299,6 +300,7 @@ export default function BriefPage() {
           setAnswers(saved.answers);
           setRespondentName(saved.respondent?.respondentName ?? "");
           setCompany(saved.respondent?.company ?? "");
+          setSubmissionId(saved.submissionId ?? null);
           setHasAnswers(true);
         }
       }
@@ -388,7 +390,7 @@ export default function BriefPage() {
     }
   }
 
-  function downloadCursorPrompt() {
+  function buildCursorMarkdown(): string {
     const palette = extractPalette(completion);
     const hexes = palette.map((c) => c.hex);
     const fonts = extractFonts(completion);
@@ -551,6 +553,11 @@ When building any UI component for this project:
 6. This brief was generated directly from executive leadership input and represents the approved design direction.
 `;
 
+    return md;
+  }
+
+  function downloadCursorPrompt() {
+    const md = buildCursorMarkdown();
     const blob = new Blob([md], { type: "text/markdown" });
     const url  = URL.createObjectURL(blob);
     const a    = document.createElement("a");
@@ -559,6 +566,25 @@ When building any UI component for this project:
     a.click();
     URL.revokeObjectURL(url);
   }
+
+  // Auto-save the generated brief + Cursor prompt back to the submission row so
+  // they show up on /responses. Runs once per completed generation.
+  const savedRef = useRef("");
+  const [savedToResponses, setSavedToResponses] = useState(false);
+  useEffect(() => {
+    if (!isDone || !submissionId || !completion) return;
+    if (savedRef.current === completion) return;
+    savedRef.current = completion;
+    const cursorPrompt = buildCursorMarkdown();
+    fetch("/api/brief/save", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ submissionId, brief: completion, cursorPrompt }),
+    })
+      .then((r) => setSavedToResponses(r.ok))
+      .catch(() => setSavedToResponses(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDone, submissionId, completion]);
 
   // Inject the brief's action buttons into the top nav bar.
   useEffect(() => {

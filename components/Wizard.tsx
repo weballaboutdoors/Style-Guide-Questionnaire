@@ -109,7 +109,7 @@ export default function Wizard({ part, title, subtitle, sections, nextHref, next
       if (part === "questionnaire") {
         localStorage.setItem(
           "sgq:brief-ready",
-          JSON.stringify({ answers, respondent }),
+          JSON.stringify({ answers, respondent, submissionId: data.submissionId ?? payload.submissionId }),
         );
       }
       localStorage.removeItem(storageKey);

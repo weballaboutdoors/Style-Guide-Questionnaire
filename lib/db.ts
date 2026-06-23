@@ -78,6 +78,9 @@ export async function ensureSchema(): Promise<void> {
       created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
     )
   `);
+  // Additive columns for the saved AI brief + Cursor prompt (safe to re-run).
+  await db.execute(sql`ALTER TABLE submissions ADD COLUMN IF NOT EXISTS brief TEXT`);
+  await db.execute(sql`ALTER TABLE submissions ADD COLUMN IF NOT EXISTS cursor_prompt TEXT`);
   schemaReady = true;
 }
 
@@ -89,6 +92,8 @@ export interface SubmissionRow {
   respondent_role: string | null;
   company: string | null;
   answers: Record<string, unknown>;
+  brief: string | null;
+  cursor_prompt: string | null;
   created_at: string;
 }
 
@@ -100,6 +105,8 @@ function toRow(r: SubmissionSelect): SubmissionRow {
     respondent_role: r.respondentRole ?? null,
     company: r.company ?? null,
     answers: (r.answers ?? {}) as Record<string, unknown>,
+    brief: r.brief ?? null,
+    cursor_prompt: r.cursorPrompt ?? null,
     created_at: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
   };
 }
@@ -138,6 +145,23 @@ export async function listSubmissions(): Promise<SubmissionRow[]> {
   const db = getDb();
   const rows = await db.select().from(submissions).orderBy(desc(submissions.createdAt));
   return rows.map(toRow);
+}
+
+/**
+ * Attach the generated AI brief and/or Cursor prompt to an existing submission.
+ * No-op if the submission id does not exist.
+ */
+export async function saveBriefArtifacts(
+  id: string,
+  artifacts: { brief?: string | null; cursorPrompt?: string | null },
+): Promise<void> {
+  await ensureSchema();
+  const db = getDb();
+  const set: { brief?: string | null; cursorPrompt?: string | null } = {};
+  if (artifacts.brief !== undefined) set.brief = artifacts.brief;
+  if (artifacts.cursorPrompt !== undefined) set.cursorPrompt = artifacts.cursorPrompt;
+  if (Object.keys(set).length === 0) return;
+  await db.update(submissions).set(set).where(eq(submissions.id, id));
 }
 
 /** Fetch a single submission by id. */

@@ -9,6 +9,8 @@ export const submissions = pgTable("submissions", {
   respondentRole: text("respondent_role"),
   company: text("company"),
   answers: jsonb("answers").$type<Answers>().notNull(),
+  brief: text("brief"),
+  cursorPrompt: text("cursor_prompt"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

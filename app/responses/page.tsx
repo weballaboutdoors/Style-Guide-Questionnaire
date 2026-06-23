@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { listSubmissions, isDbConfigured, type SubmissionRow } from "@/lib/db";
 import { questionnaireSections } from "@/lib/questions";
-import { Option, Question } from "@/lib/types";
+import { Answers, Option, Question } from "@/lib/types";
+import ResponseSummary from "@/components/ResponseSummary";
+import PromptBlock from "@/components/PromptBlock";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -191,6 +193,30 @@ function SubmissionCard({ row }: { row: SubmissionRow }) {
         </div>
       </header>
 
+      <section className="border-b border-slate-100 px-6 py-6">
+        <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-indigo-500">Direction at a glance</p>
+        <ResponseSummary answers={answers as Answers} company={row.company || undefined} />
+      </section>
+
+      {row.cursor_prompt ? (
+        <section className="border-b border-slate-100 px-6 py-6">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-widest text-indigo-500">Cursor Prompt</p>
+          <PromptBlock
+            prompt={row.cursor_prompt}
+            filename={`cursor-prompt-${(row.company || row.respondent_name || "brand").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "")}.md`}
+          />
+        </section>
+      ) : (
+        <section className="border-b border-slate-100 px-6 py-6">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-slate-400">Cursor Prompt</p>
+          <p className="text-sm text-slate-500">
+            Not generated yet. Open this person&apos;s{" "}
+            <Link href="/brief" className="font-medium text-indigo-600 hover:underline">creative brief</Link>{" "}
+            to generate it, and it will be saved here automatically.
+          </p>
+        </section>
+      )}
+
       <div className="divide-y divide-slate-100">
         {grouped.map((g) => (
           <section key={g.title} className="px-6 py-5">
@@ -226,7 +252,7 @@ export default async function ResponsesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-6 pb-24 pt-14">
+    <div className="mx-auto max-w-6xl px-6 pb-24 pt-14">
       <header className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-indigo-500">Submissions</p>

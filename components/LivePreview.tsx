@@ -3,7 +3,17 @@
 import { Answers } from "@/lib/types";
 import { TYPE_FONTS, asArray, deriveTheme, lum, readableOn, useGoogleFont } from "@/lib/theme";
 
-export default function LivePreview({ answers, company }: { answers: Answers; company?: string }) {
+export default function LivePreview({
+  answers,
+  company,
+  heading = "Live Preview",
+  note = "Updates as you choose",
+}: {
+  answers: Answers;
+  company?: string;
+  heading?: string;
+  note?: string;
+}) {
   const theme = deriveTheme(answers);
   const family = TYPE_FONTS[asArray(answers.type_category)[0]];
   useGoogleFont(family);
@@ -21,8 +31,8 @@ export default function LivePreview({ answers, company }: { answers: Answers; co
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">Live Preview</p>
-        <p className="text-xs text-slate-400">Updates as you choose</p>
+        <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600">{heading}</p>
+        {note && <p className="text-xs text-slate-400">{note}</p>}
       </div>
 
       {/* Browser frame */}
