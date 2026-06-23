@@ -57,10 +57,10 @@ Brief notes on: button style, card style, navigation pattern, spacing feel, icon
 What the above-the-fold section should accomplish, what content hierarchy makes sense for this audience, and one key CTA recommendation.
 
 === COMPETITIVE POSITIONING NOTE
-One paragraph on how the visual design should differentiate from the competitors or reference brands mentioned.
+Use the "competitors", "competitor_avoid", "sites_love", "sites_love_why", and "wrong_brands" answers directly. Name specific brands mentioned, reference what the respondent said they love or want to avoid, and give a concrete visual differentiation direction based on that input. If no competitors or inspiration sites were named, draw on general industry context.
 
 === WHAT TO AVOID
-5 bullet points of specific design decisions that would undermine this brand based on what leadership said.`;
+5 bullet points of specific design decisions that would undermine this brand based on what leadership said. Reference the "wrong_brands" and "competitor_avoid" answers directly where provided.`;
 
   const prompt = `Here are the questionnaire answers from company leadership. Generate the complete Website Style Guide & Creative Brief.
 

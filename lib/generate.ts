@@ -85,33 +85,42 @@ function baseHue(answers: Answers, p: Personality): number {
     mood_technical: 188,
   };
   let h = moodHue[mood] ?? 218;
+
+  // Personality has a strong pull — shift by up to ±60 degrees
   const styles = asArray(answers.design_styles);
-  if (styles.includes("warm") || p.friendly || p.approachable) h = lerpHue(h, 30, 0.4);
-  if (styles.includes("techy") || p.technical) h = lerpHue(h, 195, 0.4);
-  if (p.premium || styles.includes("bold")) h = lerpHue(h, 255, 0.3);
-  if (p.traditional || p.conservative) h = lerpHue(h, 215, 0.3);
+  if (styles.includes("warm") || p.friendly || p.approachable) h = lerpHue(h, 30, 0.55);
+  if (styles.includes("techy") || p.technical) h = lerpHue(h, 195, 0.55);
+  if (p.premium || styles.includes("bold")) h = lerpHue(h, 255, 0.45);
+  if (p.traditional || p.conservative) h = lerpHue(h, 215, 0.45);
+  if (p.innovative || styles.includes("minimal")) h = lerpHue(h, 220, 0.3);
+  if (styles.includes("industrial")) h = lerpHue(h, 20, 0.5);
+  if (styles.includes("classic")) h = lerpHue(h, 42, 0.4);
   return h;
 }
 
 function baseSat(answers: Answers, p: Personality): number {
   const mood = first(answers.image_mood);
-  let s = 0.55;
-  if (mood === "mood_premium" || mood === "mood_clean") s = 0.45;
-  if (mood === "mood_bright") s = 0.72;
-  if (mood === "mood_technical") s = 0.5;
+  let s = 0.58;
+  if (mood === "mood_premium") s = 0.42;
+  if (mood === "mood_clean") s = 0.48;
+  if (mood === "mood_bright") s = 0.75;
+  if (mood === "mood_technical") s = 0.52;
+  if (mood === "mood_rugged") s = 0.62;
   const styles = asArray(answers.design_styles);
-  if (styles.includes("bold")) s += 0.1;
-  if (styles.includes("minimal")) s -= 0.08;
-  if (p.affordable || p.friendly) s += 0.06;
-  if (p.premium) s -= 0.04;
-  return clamp(s, 0.32, 0.85);
+  if (styles.includes("bold")) s += 0.12;
+  if (styles.includes("minimal")) s -= 0.12;
+  if (styles.includes("industrial")) s += 0.08;
+  if (p.affordable || p.friendly) s += 0.08;
+  if (p.premium || p.serious) s -= 0.06;
+  return clamp(s, 0.28, 0.88);
 }
 
 function navLightness(answers: Answers, p: Personality): number {
   const styles = asArray(answers.design_styles);
   let l = 0.22;
-  if (styles.includes("bold") || styles.includes("industrial") || p.premium) l = 0.15;
-  if (styles.includes("minimal") || p.affordable) l = 0.27;
+  if (styles.includes("bold") || styles.includes("industrial") || p.premium || p.serious) l = 0.13;
+  if (styles.includes("minimal") || p.affordable || p.friendly) l = 0.30;
+  if (p.technical) l = 0.18;
   return l;
 }
 
@@ -123,30 +132,62 @@ export interface GenPalette {
   colors: string[];     // role-ordered: [background, nav, button, text, accent]
 }
 
-interface Strategy {
-  key: string;
-  label: string;
-  accentShift: number;
-  mono?: boolean;
-  neutralNav?: boolean;
-}
-
-const STRATEGIES: Strategy[] = [
-  { key: "signature", label: "Signature", accentShift: 0 },
-  { key: "complementary", label: "Complementary", accentShift: 180 },
-  { key: "harmonious", label: "Harmonious", accentShift: 35 },
-  { key: "balanced", label: "Balanced", accentShift: -35 },
-  { key: "tonal", label: "Tonal", accentShift: 0, mono: true },
-  { key: "contrast", label: "High Contrast", accentShift: 0, neutralNav: true },
-];
-
 function toneWord(p: Personality): string {
   if (p.premium) return "Premium";
   if (p.friendly || p.approachable) return "Friendly";
   if (p.technical || p.expert) return "Technical";
   if (p.traditional || p.conservative) return "Classic";
   if (p.affordable) return "Approachable";
+  if (p.innovative) return "Innovative";
+  if (p.serious) return "Authoritative";
   return "Modern";
+}
+
+/**
+ * Build one palette given a set of explicit role overrides.
+ * Each strategy varies nav hue/lightness, background, button, and accent
+ * independently — so the 6 options are genuinely visually distinct.
+ */
+function makePalette(
+  value: string,
+  label: string,
+  opts: {
+    h: number; s: number; nl: number;
+    navHShift?: number; navSMult?: number; navL?: number;
+    bgLight?: number; bgSat?: number;
+    accentHShift?: number; accentS?: number; accentL?: number;
+    buttonHShift?: number; buttonS?: number; buttonL?: number;
+    textH?: number; textS?: number; textL?: number;
+    invertBg?: boolean;
+  },
+): GenPalette {
+  const { h, s, nl } = opts;
+
+  const navH = h + (opts.navHShift ?? 0);
+  const navS = clamp(s * (opts.navSMult ?? 0.65), 0.18, 0.72);
+  const navL = opts.navL ?? nl;
+  const nav = hslToHex(navH, navS, navL);
+
+  const bgL = opts.bgLight ?? 0.975;
+  const bgS = opts.bgSat ?? clamp(s * 0.14, 0.04, 0.18);
+  const bg = opts.invertBg ? nav : hslToHex(h, bgS, bgL);
+
+  const accentH = h + (opts.accentHShift ?? 0);
+  const accentS = opts.accentS ?? clamp(s + 0.08, 0.42, 0.92);
+  const accentL = opts.accentL ?? 0.52;
+  const accent = hslToHex(accentH, accentS, accentL);
+
+  const buttonH = h + (opts.buttonHShift ?? opts.accentHShift ?? 0);
+  const buttonS = opts.buttonS ?? clamp(s + 0.1, 0.45, 0.92);
+  const buttonL = opts.buttonL ?? 0.5;
+  const button = hslToHex(buttonH, buttonS, buttonL);
+
+  const textH = opts.textH ?? h;
+  const textS = opts.textS ?? 0.18;
+  const textL = opts.textL ?? (opts.invertBg ? 0.92 : 0.13);
+  const text = hslToHex(textH, textS, textL);
+
+  return { value, label, colors: [bg, nav, button, text, accent] };
 }
 
 export function generatePalettes(answers: Answers): GenPalette[] {
@@ -154,30 +195,53 @@ export function generatePalettes(answers: Answers): GenPalette[] {
   const h = baseHue(answers, p);
   const s = baseSat(answers, p);
   const nl = navLightness(answers, p);
-  const minimal = asArray(answers.design_styles).includes("minimal");
   const tone = toneWord(p);
 
-  return STRATEGIES.map((st, i) => {
-    const accentHue = h + st.accentShift;
-    const bg = minimal ? "#ffffff" : hslToHex(h, clamp(s * 0.18, 0.05, 0.2), 0.975);
-    const nav = st.neutralNav
-      ? hslToHex(h, 0.1, 0.12)
-      : hslToHex(h, clamp(s * 0.55, 0.25, 0.6), nl);
-    const button = hslToHex(
-      accentHue,
-      clamp(s + 0.1, 0.42, 0.9),
-      st.mono ? clamp(nl + 0.3, 0.42, 0.6) : 0.5,
-    );
-    const text = hslToHex(h, 0.18, 0.16);
-    const accent = st.mono
-      ? hslToHex(h, clamp(s, 0.4, 0.85), 0.62)
-      : hslToHex(accentHue, clamp(s + 0.05, 0.42, 0.9), 0.55);
-    return {
-      value: `gen-${i}`,
-      label: `${tone} ${st.label}`,
-      colors: [bg, nav, button, text, accent],
-    };
-  });
+  return [
+    // 0. Signature — nav is the full brand hue, light background, brand-colored CTA
+    makePalette("gen-0", `${tone} Signature`, { h, s, nl }),
+
+    // 1. Complementary — nav stays on-hue but button/accent flips 180 deg
+    makePalette("gen-1", `${tone} Complementary`, {
+      h, s, nl,
+      accentHShift: 180, buttonHShift: 180,
+    }),
+
+    // 2. Warm Contrast — nav shifts +30 deg (warmer), accent shifts -150 deg
+    makePalette("gen-2", `${tone} Warm Contrast`, {
+      h, s, nl,
+      navHShift: 30, navSMult: 0.75,
+      accentHShift: -150, buttonHShift: -150,
+    }),
+
+    // 3. Cool Tonal — nav is desaturated/darker, bg tinted, accent is a lighter tint of base
+    makePalette("gen-3", `${tone} Cool Tonal`, {
+      h, s, nl,
+      navHShift: -20, navSMult: 0.45, navL: clamp(nl - 0.06, 0.1, 0.28),
+      bgSat: clamp(s * 0.22, 0.06, 0.22), bgLight: 0.96,
+      accentHShift: -20, accentS: clamp(s * 0.7, 0.3, 0.8), accentL: 0.58,
+      buttonHShift: -20, buttonS: clamp(s * 0.8, 0.35, 0.85), buttonL: 0.48,
+    }),
+
+    // 4. Dark Mode — nav is very dark, bg is near-black, light text
+    makePalette("gen-4", `${tone} Dark`, {
+      h, s, nl,
+      navL: clamp(nl - 0.1, 0.08, 0.2),
+      bgSat: clamp(s * 0.3, 0.08, 0.3), bgLight: 0.1,
+      accentHShift: 0, accentS: clamp(s + 0.15, 0.5, 0.95), accentL: 0.6,
+      buttonHShift: 0, buttonS: clamp(s + 0.12, 0.5, 0.92), buttonL: 0.58,
+      textL: 0.9, textS: 0.08,
+      invertBg: false,
+    }),
+
+    // 5. Split Accent — nav shifted -25 deg (cool), accent +120 deg (triadic)
+    makePalette("gen-5", `${tone} Split Accent`, {
+      h, s, nl,
+      navHShift: -25, navSMult: 0.6,
+      accentHShift: 120, accentS: clamp(s + 0.1, 0.45, 0.92),
+      buttonHShift: 120, buttonS: clamp(s + 0.08, 0.45, 0.9),
+    }),
+  ];
 }
 
 /** Legacy curated palette slugs (kept so older saved submissions still resolve). */

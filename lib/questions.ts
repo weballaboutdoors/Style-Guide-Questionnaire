@@ -228,9 +228,9 @@ export const questionnaireSections: Section[] = [
     questions: [
       {
         id: "competitors",
-        label: "Who are your top 3 competitors? (names or URLs)",
-        type: "url",
-        count: 3,
+        label: "Who are your top 3 competitors?",
+        type: "textarea",
+        placeholder: "List their names and any notes on their current site.",
       },
       {
         id: "competitor_avoid",
@@ -240,9 +240,9 @@ export const questionnaireSections: Section[] = [
       },
       {
         id: "sites_love",
-        label: "3 websites you love (any industry)",
-        type: "url",
-        count: 3,
+        label: "3 websites you love the look of (any industry)",
+        type: "textarea",
+        placeholder: "List sites you love and what industry they are in.",
       },
       {
         id: "sites_love_why",
